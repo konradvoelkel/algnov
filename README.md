@@ -102,6 +102,18 @@ Checked to stem 120 with s ≤ 40 by `scripts/check_names.sh`, 2026-12-22:
   exactly one class here; for the other 1,199 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 25 of 17,158 conditions do not fit;
   they are not explained one by one.
 
+### The maps from and to Ext over ℂ
+
+```bash
+python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120
+```
+
+writes `bottom-cell.csv`, the map Ext over ℂ → E₂, and `top-cell.csv`, the map E₂ → Ext over ℂ onto the classes that τ kills, as far as the products
+with h₀, h₁, …, exactness and d₂ determine them. A class of the sphere is written `stem.filtration.index` as in the atlas's table; on the top cell x stands for τ^{m-1}x, where τ^m x = 0.
+To stem 120 the equations have no contradiction. Of the classes that are not on a long h₁-tower, 3,246 of 3,497 have one possible image from the bottom cell, and 4,488 of 4,529 one on the top
+cell; on the h₁-towers most are open from about stem 60 on. Against the published names (`scripts/check_sphere_map.py`): 1,942 agree, 15 differ by what those names
+leave open, 8 differ and are not explained. Section 7 of [`NOTE.md`](NOTE.md) has the method.
+
 ## How it was checked
 
 With s ≤ 40, by the scripts in `scripts/`. **For the differentials in the stems 121 to 150 we know no published table to compare with; there only E₂,

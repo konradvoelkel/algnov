@@ -110,3 +110,18 @@ the towers. For each (s, t, k) the sources of all d_r together with the elements
 the choice of z_f among the classes with the same products (another order of the monomials gives other last terms); a source of d_r up to classes
 with longer differentials, and a target up to targets of shorter ones. A name v^J[s-i] is therefore an address in this resolution, not
 an invariant: it means the class of the cocycle listed for it. What carries over to other tables is the position in the products and differentials.
+
+## 7. The maps from and to the sphere
+
+The cofibre sequence of τ gives 0 → coker τ → E_2 → ker τ → 0 with Ext over C on both sides, linear over all h_i. `scripts/sphere_map.py` determines both
+maps ι and π from this and from the tables of products alone:
+
+1. The image of an element that is not a product is an unknown vector over F_2; images of products follow. Each relation Σ h_i y_i = 0 gives linear equations.
+2. ι(1) = 1; ι is injective and π surjective in each degree. If few unknowns are left in a degree, all assignments are tried and the linear equations common to
+   the possible ones are added.
+3. ι comes from the map S → Cτ, so d_2 maps the image of ι to itself. This is used where the image in the target degree is known.
+4. π ι = 0, used where the image of ι is known.
+
+Every equation is a consequence of theorems, so the true maps are among the solutions, provided the tables are right. **The equations determine the maps only in part**: classes with the same products cannot be
+told apart, and the choice then runs along the whole h_1-tower. The output lists the possible images; nothing is guessed. To fix everything one needs
+a chain map between the resolution over the motivic Steenrod algebra modulo τ, in which Ext over C was computed, and the complex of section 6.
