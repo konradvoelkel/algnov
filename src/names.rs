@@ -33,7 +33,7 @@ impl Bits {
     }
 }
 
-fn ones(v: &[u64]) -> impl Iterator<Item = usize> + '_ {
+pub fn ones(v: &[u64]) -> impl Iterator<Item = usize> + '_ {
     v.iter().enumerate().flat_map(|(w, &x)| (0..64).filter(move |b| x >> b & 1 == 1).map(move |b| w * 64 + b))
 }
 
@@ -92,7 +92,7 @@ pub struct Names<'a> {
 }
 
 /// The terms t^F (x) q^K of the coaction of q^J, where q_n -> sum q_i (x) t_{n-i}^{2^i}. Equal terms cancel.
-fn coaction(j: &Exp, out: &mut dyn FnMut(&Exp, &Exp)) {
+pub fn coaction(j: &Exp, out: &mut dyn FnMut(&Exp, &Exp)) {
     fn go(n: usize, bit: u32, j: &Exp, f: &mut Exp, k: &mut Exp, out: &mut dyn FnMut(&Exp, &Exp)) {
         if n == VARS {
             return out(f, k);
@@ -284,6 +284,19 @@ impl<'a> Names<'a> {
             y[i / 64] ^= 1 << (i % 64);
         }
         level.reduce(&mut y, k)
+    }
+
+    /// The basis of E_2 in one degree: each name, and the chains of its cocycle.
+    pub fn classes(&self, s: usize, t: usize, k: usize) -> Vec<(String, Vec<usize>)> {
+        let level = &self.levels[s][t];
+        let alive = level.towers().into_iter().filter(|f| level.phi[*f] <= k && k < level.by_last[f].1);
+        alive
+            .map(|f| {
+                let cocycle = level.cocycles.row(level.by_last[&f].0);
+                let chains = ones(cocycle).map(|i| level.order[i] as usize).collect();
+                (self.term(s, t, k - level.phi[f], f), chains)
+            })
+            .collect()
     }
 
     /// The basis element with number f, times v_0^a.

@@ -1,12 +1,13 @@
 """The maps Ext over C -> E_2 of the cofibre of tau -> Ext over C on the named classes.
 
-usage: sphere_map.py FOLDER motivic-c-large.csv.gz STEM [MAX_S]
+usage: sphere_map.py FOLDER motivic-c-large.csv.gz STEM [MAX_S [exact]]
 
 Writes FOLDER/bottom-cell.csv and FOLDER/top-cell.csv. The long exact sequence of tau is
 0 -> coker(tau) -> E_2 -> ker(tau) -> 0, and both maps are linear over the h_i. So the images of the elements
 that are not products are unknown vectors, and every relation between products is a linear equation for them.
 The first map is also injective, the second surjective, and their composite is zero. The first one comes from a
-map of spectra, so d_2 maps its image to its image. What these conditions leave open is written with all its choices; nothing is guessed."""
+map of spectra, so d_2 maps its image to its image. What these conditions leave open is written with all its choices; nothing is guessed. With the word `exact` the images in FOLDER/bottom-exact.csv and top-exact.csv (exact_map.py)
+are used too, and the equations carry them further."""
 
 import csv
 import gzip
@@ -302,6 +303,25 @@ def load(folder, path, last, max_s):
     )
 
 
+def use_exact(m, path):
+    """Demand the images that a chain map gave."""
+    values = defaultdict(dict)
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            values[int(r["stem"]), int(r["f"]), int(r["weight"])][r["class"]] = set(r["image"].split(" + ")) - {"0"}
+    for d, known in values.items():
+        if d not in m.images:
+            continue
+        ys = [text(d, [y], 1) for y in m.target.basis.get(d, ())]
+        for x, row in zip(m.source.basis[d], m.images[d]):
+            image = known.get(text(d, [x], 1))
+            if image is None:
+                continue
+            assert image <= set(ys)
+            for y, form in zip(ys, row):
+                m.demand(form ^ (y in image))
+
+
 def text(d, xs, mask):
     parts = []
     for j, x in enumerate(xs):
@@ -382,6 +402,10 @@ def main():
     first = Map(bottom, middle, "bottom cell")
     first.build()
     first.demand(first.images[0, 0, 0][0][0] ^ 1)  # 1 goes to 1
+    exact = sys.argv[5:] == ["exact"]
+    suffix = "-full" if exact else ""
+    if exact:
+        use_exact(first, f"{folder}/bottom-exact.csv")
 
     def injective(d, m):
         return bit_rank(m) == len(m)
@@ -416,10 +440,12 @@ def main():
         first.contradictions,
         "contradictions",
     )
-    print(dict(write(f"{folder}/bottom-cell.csv", first, injective)))
+    print(dict(write(f"{folder}/bottom-cell{suffix}.csv", first, injective)))
 
     second = Map(middle, kernel, "top cell")
     second.build()
+    if exact:
+        use_exact(second, f"{folder}/top-exact.csv")
     # The image of the bottom cell goes to zero, where it is known.
     for d in second.images:
         for v in image_space(first, d, injective) or ():
@@ -443,7 +469,7 @@ def main():
         second.contradictions,
         "contradictions",
     )
-    print(dict(write(f"{folder}/top-cell.csv", second, surjective)))
+    print(dict(write(f"{folder}/top-cell{suffix}.csv", second, surjective)))
 
 
 if __name__ == "__main__":

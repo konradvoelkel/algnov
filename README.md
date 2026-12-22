@@ -110,9 +110,27 @@ python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120
 
 writes `bottom-cell.csv`, the map Ext over ℂ → E₂, and `top-cell.csv`, the map E₂ → Ext over ℂ onto the classes that τ kills, as far as the products
 with h₀, h₁, …, exactness and d₂ determine them. A class of the sphere is written `stem.filtration.index` as in the atlas's table; on the top cell x stands for τ^{m-1}x, where τ^m x = 0.
-To stem 120 the equations have no contradiction. Of the classes that are not on a long h₁-tower, 3,246 of 3,497 have one possible image from the bottom cell, and 4,488 of 4,529 one on the top
-cell; on the h₁-towers most are open from about stem 60 on. Against the published names (`scripts/check_sphere_map.py`): 1,942 agree, 15 differ by what those names
-leave open, 8 differ and are not explained. Section 7 of [`NOTE.md`](NOTE.md) has the method.
+Classes with the same products cannot be told apart in this way. To settle them the program compares its resolution with the one that `cmot` (sseq fork) computed over the motivic
+Steenrod algebra, by a chain map:
+
+```bash
+algnov chain-map res.bin 140 values.csv          # res.bin: the resolution stored by cmot; 140: stem + filtration
+python3 scripts/exact_map.py names table.txt motivic-c-large.csv.gz values.csv
+python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120 40 exact
+```
+
+The second command writes the exact images `bottom-exact.csv` and `top-exact.csv`, the third carries them along the products to `bottom-cell-full.csv` and `top-cell-full.csv`.
+Results with stem + filtration ≤ 140 (3 minutes on 16 threads, 1.2 GB):
+
+- The comparison is an isomorphism in all 12,020 degrees.
+- All 16,414 images that the products alone had determined agree with the exact ones.
+- In all 14,757 classes with several possible images listed, the exact one is among them.
+- Carried on to stem 120 there is no contradiction. Through stem 96 every class has one image, in the stems 97 to 99 all but 8 do, and from stem 100 to 119 the image is known for 8,094 of
+  9,804 classes from the bottom cell and 14,836 of 18,601 to the top cell. The rest are on h₁-towers that start beyond the range, or next to them.
+- Against the published names (`scripts/check_sphere_map.py ... -full`): 1,961 agree, 18 differ by what those names leave open, 13 differ. The map is exact there, so the open point is which class a
+  published name means.
+
+Sections 7 and 8 of [`NOTE.md`](NOTE.md) have the method.
 
 ## How it was checked
 

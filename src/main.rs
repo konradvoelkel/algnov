@@ -1,4 +1,5 @@
 //! The algebraic Novikov spectral sequence at the prime 2, with all differentials: see README.md.
+mod chain_map;
 mod chains;
 mod coordinates;
 mod lift;
@@ -23,6 +24,21 @@ between named classes go to files in this folder; then STATE must be -.";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [command, file, max, out] = &args[..]
+        && command == "chain-map"
+        && let Ok(max) = max.parse::<usize>()
+    {
+        let monos = mono::Monomials::new(max / 2);
+        let modi = modi::ModI::new(&monos, max / 2 + 1);
+        let names = names::Names::new(&monos, &modi);
+        return match chain_map::compare(&monos, &modi, &names, Path::new(file), max, Path::new(out)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("algnov: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let numbers: Vec<usize> = args.iter().take(3).filter_map(|a| a.parse().ok()).collect();
     let (&[stem, max_s, r], 3..=6) = (&numbers[..], args.len()) else {
         eprintln!("{USAGE}");

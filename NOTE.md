@@ -123,5 +123,29 @@ maps ι and π from this and from the tables of products alone:
 4. π ι = 0, used where the image of ι is known.
 
 Every equation is a consequence of theorems, so the true maps are among the solutions, provided the tables are right. **The equations determine the maps only in part**: classes with the same products cannot be
-told apart, and the choice then runs along the whole h_1-tower. The output lists the possible images; nothing is guessed. To fix everything one needs
-a chain map between the resolution over the motivic Steenrod algebra modulo τ, in which Ext over C was computed, and the complex of section 6.
+told apart, and the choice then runs along the whole h_1-tower. The output lists the possible images; nothing is guessed. The chain map of section 8 gives
+the images themselves.
+
+## 8. The chain map from the resolution over the motivic Steenrod algebra
+
+Let A be the C-motivic Steenrod algebra modulo τ. Its dual is P[ξ_1, ξ_2, ...]⊗E[τ_0, τ_1, ...], and P = F_2[ξ_i] is the coalgebra of the previous sections, the t_n
+being the conjugates of the ξ_n. The program `cmot` of the sseq fork computes a resolution of F_2[τ] over the motivic Steenrod algebra; **modulo τ it is a minimal free resolution R of
+F_2 over A** (the terms without operations all have a factor τ). So its generators are a basis dual to E_2 of Cτ.
+
+*The target.* Let K be the dual of the Koszul complex E[τ_i]⊗F_2[v_i], d τ_i = v_i, with the coaction τ_n ↦ τ_n⊗1 + Σ ξ_{n-i}^{2^i}⊗τ_i, v_n ↦ Σ ξ_{n-i}^{2^i}⊗v_i, and
+C the minimal resolution over P. A acts on C through P. **D = C⊗K with the diagonal action is a free resolution of F_2 over A**, and Hom_A(D, F_2) is the complex V of section 6
+with all powers of I, because Hom_A(C_s⊗K, F_2) = Hom_P(C_s, F_2[v_i]). The operation dual to τ(E)ξ(R) acts on c⊗y through the coproduct; the part that acts on C has no exterior factor.
+
+*The contraction.* On K: τ_n ↦ v_n for the first n that occurs in a basis element, if τ_n does, otherwise zero. Call it h_K; it is only F_2-linear, which is enough.
+Let h_C be the contraction of C, which solves d x = c with the elimination already stored. The differential of D is the usual one of a tensor product, so
+1⊗h_K + h_C⊗(K → F_2 → K) is a contraction of D.
+
+*The map.* Ψ: R → D with Ψ(1) = 1 and Ψ(g) = contraction of Σ a Ψ(g') for d g = Σ a g'. Nothing has to be solved in R, and the terms of `cmot` with a factor τ drop out.
+A cocycle z of section 6 then has the value z(Ψ(g)) on each generator g. *Test:* these values must form an invertible matrix in each degree; the program checks it, and stops with an
+error otherwise.
+
+*Back to Ext over C* (`scripts/exact_map.py`). A class x over C is a set of generators at τ = 1; ι(x) is its part of least weight. For z in E_2 of Cτ lift it to the same set of generators over
+F_2[τ]; its coboundary is divisible by τ, and π(z) is the quotient.
+
+*Beyond the range.* Ψ is needed only at the start of an h_1-tower: with the word `exact`, `scripts/sphere_map.py` takes the images found here and carries them further by the linear equations of
+section 7. The images there are consequences of the exact ones and of theorems, not computed from Ψ.

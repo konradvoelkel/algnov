@@ -1,10 +1,11 @@
 """The maps of sphere_map.py against the names of Isaksen, Wang and Xu.
 
-usage: check_sphere_map.py FOLDER names-c-2.json motivic-c-large.csv.gz
+usage: check_sphere_map.py FOLDER names-c-2.json motivic-c-large.csv.gz [-full]
 
 A name x on the bottom cell of their table for the cofibre is the image of the class x of Ext over C, and a name
 _x maps to x on the top cell. The names for Ext over C hold up to multiples of tau and classes that a smaller
-power of tau kills, so a difference by the image of such classes is no contradiction. FOLDER has published-names.csv (match_names.py) and both maps."""
+power of tau kills, so a difference by the image of such classes is no contradiction. FOLDER has published-names.csv (match_names.py) and both maps;
+with -full those of `sphere_map.py ... exact` are used."""
 
 import csv
 import gzip
@@ -29,6 +30,9 @@ with gzip.open(sys.argv[3], "rt") as f:
             near["top", r["stem"], r["filtration"], str(w)].append(x)
 
 
+suffix = sys.argv[4] if len(sys.argv) > 4 else ""
+
+
 def read(name):
     with open(f"{folder}/{name}.csv") as f:
         return list(csv.DictReader(f))
@@ -38,8 +42,8 @@ def terms(text):
     return frozenset() if text == "0" else frozenset(text.split(" + "))
 
 
-bottom = {r["class"]: r for r in read("bottom-cell")}
-top = {r["class"]: r for r in read("top-cell")}
+bottom = {r["class"]: r for r in read("bottom-cell" + suffix)}
+top = {r["class"]: r for r in read("top-cell" + suffix)}
 c = Counter()
 for r in read("published-names"):
     on_top = r["cell"] == "T"
