@@ -19,7 +19,7 @@ def total(text):
 
 
 class Table:
-    def __init__(self, folder):
+    def __init__(self, folder, height=140):
         self.towers, self.at = {}, defaultdict(list)
         with open(f"{folder}/towers.csv") as f:
             for r in csv.DictReader(f):
@@ -27,7 +27,7 @@ class Table:
                 length = int(r["length"]) if r["length"] else 10**6
                 h = {i: total(r[x]) for i, x in enumerate(H, 1) if r.get(x)}
                 self.towers[r["name"]] = (n, f_, w, length, h)
-                for a in range(min(length, 140)):
+                for a in range(min(length, height)):
                     self.at[n, f_ + a, w].append((r["name"], a))
 
     def times(self, i, x):

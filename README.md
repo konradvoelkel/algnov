@@ -138,6 +138,32 @@ Results with stem + filtration ≤ 160 (23 minutes on 16 threads, 3.7 GB; with �
     `cmot`: if h₁ g C₀ = 0, then h₂ g C₀ has the further term (D e₁ + C₀) h₂ g. Only our own programs speak against the tables here. It decides what D j₁ and D h₁ j₁ are here.
 - With the exact maps `scripts/match_names.py` (last two arguments) finds exactly one class for 4,214 of the 5,041 published names, instead of 3,809 by products and d₂ alone.
 
+### The differentials in the basis of `cmot`
+
+The names here are addresses in this program's resolution. For work with the products and maps that `cmot` computes, the differentials can be written in its generators instead:
+
+```bash
+algnov 120 40 14 table.csv - names
+python3 scripts/cmot_basis.py names table.txt values.csv out 112 40 14   # differentials.csv, permanent.csv, degrees.csv
+python3 scripts/check_cmot_basis.py out table.txt data/algnov-150.csv
+python3 scripts/test_permanent.py out table.txt
+python3 scripts/cmot_maps.py table.txt maps.csv 112 224                  # both maps, from the output of cmot alone
+python3 scripts/check_cmot_tables.py out maps.csv TABLES                 # TABLES: what cmot_tables of the sseq fork writes
+```
+
+A class is (stem, filtration, weight, index) with the index of the generator in `table.txt`; a sum is written `i+j`, zero as `-`, and `?` is something that is not known, as in the tables of `cmot_tables`. The files say up to
+what each source and target is determined, and `degrees.csv` lists every degree with E₂ ≠ 0, also those outside the range. The first lines of the script describe the columns.
+
+Results through stem 112 (seconds, from the files of the runs above):
+
+- The ranks are those of `data/algnov-150.csv` in every degree with s ≤ 40, and d₂ obeys the Leibniz rule with the products by h₀ to h₆ of `cmot`.
+- The rows for s ≥ 40 are h₁ times those before, h₁ being an isomorphism there. Test: from s = 33 on in the same way, the computed ranks up to s = 40 come out.
+- For 21,353 of 21,490 classes with d_r = 0 for r ≤ 14 the script proves d_r = 0 for all r, by degrees, products and h₁-division. Test: with the differentials longer than d₂, d₃, … hidden, the
+  rules never prove it for a class that has one.
+- 15 degrees from stem 109 on have a `?`; `degrees.csv` lists them as `partial`.
+- The maps from and to the sphere agree with the 46,294 images found by the chain map, and to stem + filtration 100 with `cmot_tables`. There d₂(xy) = d₂(x) y also holds for its
+  products by c₀, d₀ and the other factors y with d₂(y) = 0.
+
 Sections 7 and 8 of [`NOTE.md`](NOTE.md) have the method.
 
 ## How it was checked

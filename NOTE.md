@@ -149,3 +149,11 @@ F_2[τ]; its coboundary is divisible by τ, and π(z) is the quotient.
 
 *Beyond the range.* Ψ is needed only at the start of an h_1-tower: with the word `exact`, `scripts/sphere_map.py` takes the images found here and carries them further by the linear equations of
 section 7. The images there are consequences of the exact ones and of theorems, not computed from Ψ.
+
+*In the basis of `cmot`* (`scripts/cmot_basis.py`). The values z(Ψ(g)) are the coordinates of z in the basis dual to the generators g, so they translate each named class within the range of Ψ.
+Beyond it the translation T is carried on by T(h_i z) = h_i T(z), with the products of this program on the left and those of `cmot` on the right; both sides are maps of E_2 of Cτ, so this is a theorem
+and a second value for one class would show an error. The sources of all d_r together with a basis of the elements on which all d_r vanish are a basis of E_2 in each degree (asserted), from which one reads
+the indeterminacy: a source up to those of longer differentials and the elements with none, a target up to the targets of shorter ones.
+s = 2w - n is determined by the degree. Multiplication by h_1 is an isomorphism on E_2 from s to s+1 for s ≥ 24 through stem 114 (computed). By the five lemma it is one on E_{r+1} one step
+higher than on E_r, at worst, so with no differential longer than d_9 it is one on all pages from s = 32 on; the rows for s ≥ 40 come from this. The rules that prove d_r = 0 for all r are in the
+first lines of the script.
