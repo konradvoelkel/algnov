@@ -2,7 +2,9 @@
 //!
 //! Output lines `stem,f,weight,s,k,e2,sources,targets`: the dimension of E_2 and, for r >= 2, how
 //! many d_r leave and arrive (as `r:count` lists).
+mod chains;
 mod lift;
+mod matrix;
 mod modi;
 mod mono;
 mod novikov;
@@ -36,15 +38,15 @@ fn main() {
     let modi = modi::ModI::new(&monos, max_s + 1);
     let total: usize = modi.generators.iter().map(Vec::len).sum();
     eprintln!("t <= {max}: {total} generators modulo I, {:.1} s, {}", start.elapsed().as_secs_f64(), peak_memory());
-    let context = Context { monos: &monos, modi: &modi, q_in_l: &q_in_l, l_in_q: &l_in_q, precision };
+    let context = Context::new(&monos, &modi, &q_in_l, &l_in_q, precision);
 
     let mut cells: BTreeMap<(usize, usize, usize), Cell> = BTreeMap::new();
     let mut previous = None;
     // Which basis elements of C_{s-1} are not targets of cancelled pairs.
-    let mut free: Vec<Vec<bool>> = (0..=max).map(|t| vec![true; monos.count(t)]).collect();
+    let mut free: Vec<Vec<bool>> = (0..=max).map(|t| vec![true; modi.chains[0].count[t]]).collect();
     for s in 1..=max_s + 1 {
         let now = Instant::now();
-        let mut clock = Timings { multiply: 0.0, convert: 0.0, solve: 0.0 };
+        let mut clock = Timings::default();
         let d = context.lift(s, previous.as_ref(), &mut clock);
         let lifted = now.elapsed().as_secs_f64();
         let now = Instant::now();

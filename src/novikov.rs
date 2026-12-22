@@ -8,8 +8,7 @@ use rayon::prelude::*;
 
 use crate::{
     lift::{Context, Table},
-    mono::length,
-    modi::offsets,
+    matrix::add_multiple,
 };
 
 /// What is left of one degree t of C_{s-1} -> C_s after the cancellation of units.
@@ -31,46 +30,37 @@ impl Context<'_> {
     /// The matrix of d_s in degree t in the basis q^J x on both sides, without the rows that are
     /// not in `keep`.
     fn matrix(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> (Vec<usize>, Vec<usize>, Vec<u16>) {
-        let g = &self.modi.generators;
+        let (generators, chains) = (&self.modi.generators, &self.modi.chains);
         let monos = self.monos;
-        let phi = |s: usize| -> Vec<usize> {
-            let gens = g[s].iter().take_while(|x| x.degree <= t);
-            gens.flat_map(|x| monos.list[t - x.degree].iter().map(length)).collect()
-        };
-        let (at_rows, at) = (offsets(monos, &g[s - 1], t), offsets(monos, &g[s], t));
-        let width = *at.last().unwrap();
-        let rows: Vec<(usize, usize, usize)> = (0..at_rows.len() - 1)
-            .flat_map(|x| (0..at_rows[x + 1] - at_rows[x]).map(move |j| (x, j)))
-            .enumerate()
-            .filter(|(i, _)| keep[*i])
-            .map(|(i, (x, j))| (i, x, j))
-            .collect();
+        let columns = chains[s].lengths(monos, &generators[s], t);
+        let all_rows = chains[s - 1].lengths(monos, &generators[s - 1], t);
+        let width = columns.len();
+        let rows: Vec<usize> = (0..all_rows.len()).filter(|&i| keep[i]).collect();
         let mut out = vec![0u16; rows.len() * width];
         let mask = ((1u32 << self.precision) - 1) as u16;
-        let columns = phi(s);
-        let all_rows = phi(s - 1);
         if width > 0 {
-            out.par_chunks_mut(width).zip(&rows).for_each(|(out, &(i, x, j))| {
-                let m = t - g[s - 1][x].degree;
-                let n = monos.count(m);
+            out.par_chunks_mut(width).zip(&rows).for_each(|(out, &i)| {
+                let x = chains[s - 1].generator[i] as usize;
+                let m = t - generators[s - 1][x].degree;
+                let expansion = &self.q_in_l.0[m][chains[s - 1].rest[i] as usize * monos.count(m)..];
                 let mut in_l = vec![0u16; width];
-                for (a, &c) in self.q_in_l.0[m][j * n..][..n].iter().enumerate() {
+                for (&p, &c) in chains[s - 1].position[x].iter().zip(&expansion[..monos.count(m)]) {
                     if c != 0 {
-                        for (o, &v) in in_l.iter_mut().zip(&d[x][m][a * width..][..width]) {
-                            *o = o.wrapping_add(c.wrapping_mul(v));
-                        }
+                        add_multiple(&mut in_l, c, &d[t][p as usize * width..][..width]);
                     }
                 }
-                for y in 0..at.len() - 1 {
-                    let m = t - g[s][y].degree;
+                for (y, g) in generators[s].iter().enumerate().take_while(|(_, g)| g.degree <= t) {
+                    let m = t - g.degree;
                     let n = monos.count(m);
-                    let out = &mut out[at[y]..at[y + 1]];
-                    for (a, &c) in in_l[at[y]..at[y + 1]].iter().enumerate() {
-                        if c != 0 {
-                            for (o, &v) in out.iter_mut().zip(&self.l_in_q.0[m][a * n..][..n]) {
-                                *o = o.wrapping_add(c.wrapping_mul(v));
-                            }
+                    let position = &chains[s].position[y][..n];
+                    let mut in_q = vec![0u16; n];
+                    for (&p, row) in position.iter().zip(self.l_in_q.0[m].chunks_exact(n)) {
+                        if in_l[p as usize] != 0 {
+                            add_multiple(&mut in_q, in_l[p as usize], row);
                         }
+                    }
+                    for (&p, v) in position.iter().zip(in_q) {
+                        out[p as usize] = v;
                     }
                 }
                 for (o, &p) in out.iter_mut().zip(&columns) {
@@ -80,7 +70,7 @@ impl Context<'_> {
                 }
             });
         }
-        (rows.iter().map(|r| all_rows[r.0]).collect(), columns, out)
+        (rows.iter().map(|&i| all_rows[i]).collect(), columns, out)
     }
 
     /// Cancel all pairs with d(e) = unit f + ... and phi(e) = phi(f).

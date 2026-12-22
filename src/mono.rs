@@ -18,6 +18,8 @@ pub struct Monomials {
     index: HashMap<Exp, u32>,
     /// `times[i][m][a]`: the index of x_i * (monomial a of degree m), for m + deg x_i <= max.
     pub times: Vec<Vec<Vec<u32>>>,
+    /// Binomial coefficients modulo 2^16.
+    pub binomial: Vec<Vec<u16>>,
 }
 
 pub fn length(e: &Exp) -> usize {
@@ -42,9 +44,13 @@ impl Monomials {
             e[i] = 0;
         }
         go(0, 0, &mut [0; VARS], max, &mut list);
-        // Order by length first; the order has no meaning for the results.
+        // Order by the exponents after the first one, those of lower degree first. The first exponent
+        // is what is left, so multiplication by x_1 does not change the index.
         for l in &mut list {
-            l.sort_by_key(|e| (length(e), *e));
+            l.sort_by_key(|e| {
+                let rest = (1..VARS).map(|i| e[i] as usize * var_degree(i)).sum::<usize>();
+                (rest, *e)
+            });
         }
         let mut index = HashMap::new();
         for l in &list {
@@ -69,7 +75,13 @@ impl Monomials {
                     .collect()
             })
             .collect();
-        Self { max, list, index, times }
+        let mut binomial: Vec<Vec<u16>> = vec![vec![1]];
+        for n in 1..=max {
+            let old = &binomial[n - 1];
+            let at = |k: usize| old.get(k).copied().unwrap_or(0);
+            binomial.push((0..=n).map(|k| at(k).wrapping_add(if k > 0 { at(k - 1) } else { 0 })).collect());
+        }
+        Self { max, list, index, times, binomial }
     }
 
     pub fn count(&self, m: usize) -> usize {

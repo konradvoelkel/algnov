@@ -2,7 +2,10 @@
 //! coproduct t_n -> sum t_i (x) t_{n-i}^{2^i}; degrees are halved.
 use rayon::prelude::*;
 
-use crate::mono::{Exp, Monomials, VARS};
+use crate::{
+    chains::Chains,
+    mono::{Exp, Monomials, VARS},
+};
 
 /// All G with r_E r_F = sum r_G, over F_2.
 pub fn product(e: &Exp, f: &Exp, out: &mut dyn FnMut(Exp)) {
@@ -85,25 +88,11 @@ fn xor(a: &mut [u64], b: &[u64]) {
     }
 }
 
-pub fn basis_size(monos: &Monomials, generators: &[Generator], t: usize) -> usize {
-    generators.iter().take_while(|g| g.degree <= t).map(|g| monos.count(t - g.degree)).sum()
-}
-
-/// The first position of each generator's block in degree t; the last entry is the size.
-pub fn offsets(monos: &Monomials, generators: &[Generator], t: usize) -> Vec<usize> {
-    let mut at = 0;
-    let mut out = vec![];
-    for g in generators.iter().take_while(|g| g.degree <= t) {
-        out.push(at);
-        at += monos.count(t - g.degree);
-    }
-    out.push(at);
-    out
-}
-
 pub struct ModI {
     /// The generators of each C_s, by degree.
     pub generators: Vec<Vec<Generator>>,
+    /// The basis of P* (x) X_s, which also indexes Z[l] (x) X_s.
+    pub chains: Vec<Chains>,
     /// `solvers[s][t]` for d: C_s -> C_{s-1}.
     pub solvers: Vec<Vec<Solver>>,
 }
@@ -113,6 +102,14 @@ impl ModI {
         let max = monos.max;
         let mut generators = vec![vec![Generator { degree: 0, terms: vec![] }]];
         let mut solvers: Vec<Vec<Solver>> = vec![vec![]];
+        let mut first = Chains::default();
+        for t in 0..=max {
+            first.next_degree(monos, if t == 0 { &[] } else { &generators[0] });
+            if t == 0 {
+                first.add_generator();
+            }
+        }
+        let mut chains = vec![first];
         // Kernel of C_{s-1} -> C_{s-2} by degree, packed; for s = 1 the positive degrees of C_0.
         let mut kernel: Vec<Vec<Vec<u64>>> = (0..=max)
             .map(|t| {
@@ -127,25 +124,24 @@ impl ModI {
             .collect();
         for s in 1..=max_s {
             let mut new: Vec<Generator> = vec![];
+            let mut basis = Chains::default();
             let mut level = vec![];
             let mut next_kernel = vec![];
             for t in 0..=max {
-                let target = offsets(monos, &generators[s - 1], t);
-                let words = target.last().unwrap().div_ceil(64);
-                let old = basis_size(monos, &new, t);
+                basis.next_degree(monos, &new);
+                let target = &chains[s - 1];
+                let words = target.count[t].div_ceil(64);
+                let old = basis.count[t];
                 // At most kernel.len() new generators.
                 let pre_words = (old + kernel[t].len()).div_ceil(64);
                 let stride = words + pre_words;
-                let elements: Vec<(usize, &Exp)> = (0..new.len())
-                    .flat_map(|g| monos.list[t - new[g].degree].iter().map(move |e| (g, e)))
-                    .collect();
-                let mut rows = vec![0u64; elements.len() * stride];
+                let mut rows = vec![0u64; old * stride];
                 if stride > 0 {
                     rows.par_chunks_mut(stride).enumerate().for_each(|(i, row)| {
-                        let (g, e) = elements[i];
-                        for (f, h) in &new[g].terms {
-                            product(e, f, &mut |k| {
-                                let c = target[*h] + monos.find(&k);
+                        let e = basis.exponent(monos, &new, i, t);
+                        for (f, h) in &new[basis.generator[i] as usize].terms {
+                            product(&e, f, &mut |k| {
+                                let c = target.position[*h][monos.find(&k)] as usize;
                                 row[c / 64] ^= 1 << (c % 64);
                             });
                         }
@@ -169,7 +165,7 @@ impl ModI {
                     ker.push(row[words..].to_vec());
                     false
                 };
-                for i in 0..elements.len() {
+                for i in 0..old {
                     add(rows[i * stride..][..stride].to_vec(), &mut solver);
                 }
                 let mut fresh = vec![];
@@ -189,20 +185,19 @@ impl ModI {
                     row[..words].copy_from_slice(&e);
                     row[words + i / 64] |= 1 << (i % 64);
                     let mut terms = vec![];
-                    for h in 0..target.len() - 1 {
-                        for (a, f) in monos.list[t - generators[s - 1][h].degree].iter().enumerate() {
-                            let c = target[h] + a;
-                            if e[c / 64] >> (c % 64) & 1 == 1 {
-                                terms.push((*f, h));
-                            }
-                        }
+                    for c in (0..target.count[t]).filter(|c| e[c / 64] >> (c % 64) & 1 == 1) {
+                        let f = target.exponent(monos, &generators[s - 1], c, t);
+                        terms.push((f, target.generator[c] as usize));
                     }
                     fresh.push(Generator { degree: t, terms });
                     assert!(add(row, &mut solver));
                 }
                 assert_eq!(solver.pivots.len(), kernel[t].len());
-                new.extend(fresh);
-                let used = basis_size(monos, &new, t).div_ceil(64);
+                for generator in fresh {
+                    new.push(generator);
+                    basis.add_generator();
+                }
+                let used = basis.count[t].div_ceil(64);
                 for k in &mut ker {
                     k.truncate(used);
                 }
@@ -212,8 +207,9 @@ impl ModI {
             kernel = next_kernel;
             generators.push(new);
             solvers.push(level);
+            chains.push(basis);
         }
-        Self { generators, solvers }
+        Self { generators, chains, solvers }
     }
 }
 
