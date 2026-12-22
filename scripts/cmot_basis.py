@@ -317,6 +317,8 @@ def main():
     known = sys.argv[8] if len(sys.argv) > 8 else None
     names = Table(folder, height=300)
     at, h = read_cmot(table)
+    # Proved in NOTE.md; so no differential from stem n is longer than d_n.
+    assert all(f <= w <= n for n, f, w in at if w), "a class above the vanishing line"
     maps = comparison(names, at, h, values, last)
     rows, cycles = defaultdict(list), defaultdict(list)
     with open(f"{folder}/differentials.csv") as f:

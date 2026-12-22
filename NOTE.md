@@ -161,10 +161,13 @@ first lines of the script.
 *When all d_r vanish.* A run gives d_r for r ≤ R. `scripts/cmot_basis.py` proves d_r(x) = 0 for all r from this in three ways.
 
 1. If in all degrees in which d_r(x), r > R, could lie nothing is left on E_{R+1}, there is nothing to hit.
+   Only finitely many r have to be looked at: **for t > 0, E_2 is zero in filtrations above t, and t = w ≤ n.** Indeed a class v_0^a z_f of section 6 has power k < |e| for some e = q^J y, y in X_{s-1}.
+   Each q_i, i ≥ 1, has degree at least 1 and X_{s-1} starts in degree s-1, so |e| ≤ t-s+1 and s+k ≤ t; and s ≤ t gives t ≤ 2t-s = n. So d_r(x) = 0 for r > w-f. (For t = 0 there is only
+   F_2[v_0] in s = 0, which no differential hits.)
 2. The set of classes on which all d_r vanish contains the targets of differentials and is closed under sums and under multiplication by h_0, ..., h_3, because these have no differentials and d_r is a
    derivation.
 3. *Division.* Let a be a power of one of these h_i and suppose all d_q vanish on a x (for example a x = 0). Let r > R be least with d_r(x) = y ≠ 0. Then y is represented on E_{R+1} by some v ≠ 0, and a y = d_r(a x) = 0
    on E_r, so a v is on E_{R+1} a sum of targets of d_q with R < q < r. If all d_q vanish on every class that could have such a target, then a v = 0 on E_{R+1}. So if a is also injective on E_{R+1}
    in all degrees where y could lie, there is no such y.
 
-The steps are repeated until nothing changes. This is an argument of this note, checked by nobody else; `scripts/test_permanent.py` tests the implementation with known differentials hidden.
+The steps are repeated until nothing changes. This is an argument of this note, read by no expert; `scripts/test_permanent.py` tests the implementation with known differentials hidden.
