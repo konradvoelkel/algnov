@@ -8,7 +8,7 @@ use rayon::prelude::*;
 
 use crate::{
     lift::{Context, Table},
-    matrix::add_multiple,
+    matrix::{Int, add_multiple, mask},
 };
 
 /// What is left of one degree t of C_{s-1} -> C_s after the cancellation of units.
@@ -19,31 +19,31 @@ pub struct Page {
     pub columns: Vec<usize>,
     /// Which elements of C_s are not targets of a cancelled pair.
     pub free: Vec<bool>,
-    pub matrix: Vec<u16>,
+    pub matrix: Vec<Int>,
 }
 
-fn inverse(x: u16) -> u16 {
-    (0..4).fold(x, |y, _| y.wrapping_mul(2u16.wrapping_sub(x.wrapping_mul(y))))
+fn inverse(x: Int) -> Int {
+    (0..6).fold(x, |y, _| y.wrapping_mul((2 as Int).wrapping_sub(x.wrapping_mul(y))))
 }
 
 impl Context<'_> {
     /// The matrix of d_s in degree t in the basis q^J x on both sides, without the rows that are
     /// not in `keep`.
-    fn matrix(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> (Vec<usize>, Vec<usize>, Vec<u16>) {
+    fn matrix(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> (Vec<usize>, Vec<usize>, Vec<Int>) {
         let (generators, chains) = (&self.modi.generators, &self.modi.chains);
         let monos = self.monos;
         let columns = chains[s].lengths(monos, &generators[s], t);
         let all_rows = chains[s - 1].lengths(monos, &generators[s - 1], t);
         let width = columns.len();
         let rows: Vec<usize> = (0..all_rows.len()).filter(|&i| keep[i]).collect();
-        let mut out = vec![0u16; rows.len() * width];
-        let mask = ((1u32 << self.precision) - 1) as u16;
+        let mut out = vec![0 as Int; rows.len() * width];
+        let bits = mask(self.precision);
         if width > 0 {
             out.par_chunks_mut(width).zip(&rows).for_each(|(out, &i)| {
                 let x = chains[s - 1].generator[i] as usize;
                 let m = t - generators[s - 1][x].degree;
                 let expansion = &self.q_in_l.0[m][chains[s - 1].rest[i] as usize * monos.count(m)..];
-                let mut in_l = vec![0u16; width];
+                let mut in_l = vec![0 as Int; width];
                 for (&p, &c) in chains[s - 1].position[x].iter().zip(&expansion[..monos.count(m)]) {
                     if c != 0 {
                         add_multiple(&mut in_l, c, &d[t][p as usize * width..][..width]);
@@ -53,7 +53,7 @@ impl Context<'_> {
                     let m = t - g.degree;
                     let n = monos.count(m);
                     let position = &chains[s].position[y][..n];
-                    let mut in_q = vec![0u16; n];
+                    let mut in_q = vec![0 as Int; n];
                     for (&p, row) in position.iter().zip(self.l_in_q.0[m].chunks_exact(n)) {
                         if in_l[p as usize] != 0 {
                             add_multiple(&mut in_q, in_l[p as usize], row);
@@ -64,7 +64,7 @@ impl Context<'_> {
                     }
                 }
                 for (o, &p) in out.iter_mut().zip(&columns) {
-                    *o &= mask;
+                    *o &= bits;
                     let least = p.saturating_sub(all_rows[i]) as u32;
                     assert!(*o == 0 || o.trailing_zeros() >= least, "d does not preserve BP_* and I");
                 }
@@ -77,7 +77,7 @@ impl Context<'_> {
     pub fn page(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> Page {
         let (rows, columns, mut m) = self.matrix(s, t, d, keep);
         let (height, width) = (rows.len(), columns.len());
-        let mask = ((1u32 << self.precision) - 1) as u16;
+        let bits = mask(self.precision);
         let mut free = vec![true; width];
         let mut row_left = vec![true; height];
         // The columns of each phi are not contiguous.
@@ -85,7 +85,7 @@ impl Context<'_> {
         for (c, &p) in columns.iter().enumerate() {
             by_phi[p].push(c);
         }
-        let mut pivot_row = vec![0u16; width];
+        let mut pivot_row = vec![0 as Int; width];
         for e in 0..height {
             let row = &m[e * width..][..width];
             let Some(&f) = by_phi[rows[e]].iter().find(|&&c| free[c] && row[c] & 1 == 1) else {
@@ -100,7 +100,7 @@ impl Context<'_> {
                 if left[i] && row[f] != 0 {
                     let c = row[f].wrapping_mul(c);
                     for (o, &v) in row.iter_mut().zip(pivot) {
-                        *o = o.wrapping_sub(c.wrapping_mul(v)) & mask;
+                        *o = o.wrapping_sub(c.wrapping_mul(v)) & bits;
                     }
                 }
             });
@@ -124,9 +124,9 @@ impl Context<'_> {
     /// top >= t + R gives the right answer for k <= t.
     pub fn differentials(&self, page: &Page, top: usize) -> Vec<(usize, usize)> {
         let width = page.columns.len();
-        let mask = ((1u32 << self.precision) - 1) as u16;
+        let bits = mask(self.precision);
         // By column and power of I: the source's k, and d of it divided by 2^k.
-        let mut table: HashMap<(usize, usize), (usize, Vec<u16>)> = HashMap::new();
+        let mut table: HashMap<(usize, usize), (usize, Vec<Int>)> = HashMap::new();
         let mut out = vec![];
         for k in (0..=top).rev() {
             for (i, _) in page.rows.iter().enumerate().filter(|(_, p)| **p <= k) {
@@ -146,7 +146,7 @@ impl Context<'_> {
                     // z[c] is a unit times 2^{v - shift}.
                     let unit = (y[c] >> v).wrapping_mul(inverse(z[c] >> (v - shift)));
                     for (o, &x) in y.iter_mut().zip(z) {
-                        *o = o.wrapping_sub(unit.wrapping_mul(x) << shift) & mask;
+                        *o = o.wrapping_sub(unit.wrapping_mul(x) << shift) & bits;
                     }
                 }
             }

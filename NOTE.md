@@ -1,0 +1,78 @@
+# The algebraic Novikov spectral sequence by integer matrices
+
+Everything at the prime 2. Degrees are half the topological ones: |v_i| = |t_i| = 2^i - 1.
+A = BP_* = Z_(2)[v_1, v_2, ...] with the Hazewinkel generators, Γ = BP_*BP = A[t_1, t_2, ...], I = (2, v_1, v_2, ...),
+P = Γ/I = F_2[t_1, t_2, ...].
+
+## 1. The ring of the logarithm
+
+Let L = Z_(2)[ℓ_1, ℓ_2, ...], the ℓ_i the coefficients of the logarithm (ℓ_0 = 1). Hazewinkel's relation is
+2ℓ_n = Σ_{0≤i<n} ℓ_i v_{n-i}^{2^i}. Put q_i = v_i/2. Then
+
+    ℓ_n = q_n + Σ_{0<i<n} 2^{2^i - 1} ℓ_i q_{n-i}^{2^i},
+
+so L = Z_(2)[q_1, q_2, ...], and ℓ_n ≡ q_n mod 2.
+
+**Lemma 1.** I^k = A ∩ 2^k L. *Proof.* c v^J = c 2^{|J|} q^J, where |J| is the number of factors. A sum Σ c_J v^J lies in 2^k L
+iff val(c_J) + |J| ≥ k for all J, iff it lies in I^k. ∎
+
+So computing in A modulo I^R is computing with integers modulo 2^R.
+
+**Lemma 2.** With η_R(ℓ_n) = Σ_{0≤i≤n} ℓ_i t_{n-i}^{2^i} (t_0 = 1), the map L ⊗ L → L[t_1, t_2, ...], a ⊗ b ↦ a η_R(b), is an
+isomorphism. *Proof.* t_n = η_R(ℓ_n) - ℓ_n - Σ_{0<i<n} ℓ_i t_{n-i}^{2^i}, by induction. ∎
+
+Under it Γ sits in the trivial Hopf algebroid L ⊗ L. This is why no coproduct of BP_*BP is ever computed.
+
+## 2. Resolutions
+
+A map of cofree comodules D: Γ⊗X → Γ⊗Y is the same as a left A-linear map δ: Γ⊗X → A⊗Y, a table of δ(t^E x) in A.
+The primitives of Γ⊗X are the η_R(a)x, a in A, and D is on them
+
+    d(a x) = δ(η_R(a) x),   d: A⊗X → A⊗Y additive, extended to L⊗X → L⊗Y.
+
+By Lemma 2, D(a η_R(b) x) = a·(the primitive of d(bx)). Hence D is determined by d, D'D is given by the matrix product d'd, and
+D'D = 0 iff d'd = 0. The change between the tables δ(t^E x) and d(ℓ^E x) = δ(η_R(ℓ)^E x) is a triangular substitution (Lemma 2).
+
+*The lift.* Let D_1, ..., D_{s-1} be a resolution over Γ whose reduction mod I is the minimal resolution of F_2 over P, and let x be a
+generator of X_s. Choose δ_x lifting its differential mod I. Suppose e = δ_x D_{s-1}: Γ⊗X_{s-2} → A has values in I^k. Modulo
+I^{k+1} it is an F_2-linear map P⊗X_{s-2} → I^k/I^{k+1}, i.e. one functional e_J on P⊗X_{s-2} for each monomial of degree k in
+v_0 = 2, v_1, v_2, .... We have e D_{s-2} = 0, so each e_J is a cycle of the dual complex, which is exact (for s = 2 use e(1) = 0);
+hence e_J = y_J D_{s-1} mod I. Changing δ_x by a y = Σ y_J v^J with values in I^k changes e modulo I^{k+1} by y D_{s-1} mod I,
+because y is left linear and only D_{s-1} mod I matters. So subtract y and continue with k + 1. This proves that the lift exists
+(I-adic limit) and is the algorithm: **each step is a solve over the resolution mod I, separately for each monomial v^J**.
+Any two lifts are isomorphic as filtered complexes, so the spectral sequence does not depend on the choices.
+
+In the program: the table of e modulo 2^R; the bit 2^k of e is Σ e_J q^J (ℓ ≡ q mod 2). That only J with |J| ≤ k occur is the
+statement that e has values in A, and is asserted.
+
+## 3. The spectral sequence
+
+Filter A⊗X_s by I^k. The algebraic Novikov spectral sequence of this complex has E_1 = F_2[v_0, v_1, ...]⊗X_s and
+E_2 = Ext_P(F_2, I^k/I^{k+1}). By Gheorghe-Wang-Xu it is the C-motivic Adams spectral sequence of the cofibre of τ (cited, not proved
+here). Gradings: a class in cohomological degree s, internal degree t (halved), filtration k has
+
+    stem n = 2t - s,   Adams filtration f = s + k,   weight w = t,   d_r: (n, f, w) → (n - 1, f + r, w).
+
+d_r raises k by r - 1. Examples: h_1 = (1,1,1) with s = t = 1, k = 0; h_0 = (0,1,0) with s = t = 0, k = 1.
+
+*Precision.* 2^k z in I^k gives d(2^k z) = 2^k d(z), so d modulo 2^R on L⊗X gives d: I^k → I^k/I^{k+R} for every k. **Hence R bits determine
+E_2 and all d_r with r ≤ R, and say nothing about longer ones.** Coefficients are kept modulo 2^16 and are right modulo 2^R.
+Longer differentials are excluded by degrees or by a larger R (`scripts/long.py` lists the tridegrees where one is possible).
+The torsion of the groups does not matter; the range of powers of 2 needed is only the length of the differentials.
+
+*Computation.* In the basis q^J x a row is d(v^J x)/2^{|J|}. The coefficient of q^K in it is divisible by 2^{|K| - |J|} (d preserves A
+and I^k; asserted). A pair e = v^J x, f = v^K y with |J| = |K| and odd coefficient is cancelled by a filtered change of basis; this
+removes the part of d_1 that is F_2[v_0]-free. On the rest, for k from large to small, the elements 2^{k-|J|} v^J x with |J| ≤ k are
+reduced by leading terms (Curtis): if 2^k-source and leading term of filtration k + r - 1 are paired, there is a d_r. For k ≥ t the
+pattern is periodic in k and acyclic for t > 0, so finitely many k suffice.
+
+## 4. Range
+
+For stems ≤ N and s ≤ S all t ≤ (N+S)/2 are needed. The classes with s > about (n+8)/5 lie on h_1-towers; there the answer is known
+(Andrews-Miller: h_1^{-1} of the E_2-term of Adams-Novikov is F_2[α_1^{±1}, α_3, α_4]/(α_4^2)).
+
+## 5. What the program asserts
+
+d d = 0 modulo I^R in every degree; each error lies in I^k and has coefficients in A; each error class is a cycle that bounds; d preserves
+A and the filtration. Tests: associativity of the product of P*, the two base changes q ↔ ℓ are inverse. These assertions together
+fail for a wrong η_R or coproduct: the resolution mod I uses the coproduct t_n ↦ Σ t_i ⊗ t_{n-i}^{2^i}, the lift only η_R.

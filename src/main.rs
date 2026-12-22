@@ -12,6 +12,7 @@ mod novikov;
 use std::{collections::BTreeMap, io::Write, time::Instant};
 
 use lift::{Context, Timings};
+use rayon::prelude::*;
 
 #[derive(Default)]
 struct Cell {
@@ -30,7 +31,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let number = |i: usize| args[i].parse::<usize>().expect("a number");
     let (stem, max_s, precision) = (number(1), number(2), number(3) as u32);
-    assert!((1..=15).contains(&precision));
+    assert!((1..matrix::Int::BITS).contains(&precision));
     let start = Instant::now();
     let max = (stem + max_s) / 2;
     let monos = mono::Monomials::new(max);
@@ -51,8 +52,18 @@ fn main() {
         let lifted = now.elapsed().as_secs_f64();
         let now = Instant::now();
         let mut rank = 0;
-        for t in 0..=max {
-            let page = context.page(s, t, &d, &free[t]);
+        let pages: Vec<_> = (0..max + 1)
+            .into_par_iter()
+            .rev()
+            .with_max_len(1)
+            .map(|t| {
+                let page = context.page(s, t, &d, &free[t]);
+                let top = t.max(40) + precision as usize;
+                let pairs = context.differentials(&page, top);
+                (page, pairs)
+            })
+            .collect();
+        for (t, (page, pairs)) in pages.into_iter().rev().enumerate() {
             rank = rank.max(page.columns.len());
             let top = t.max(40) + precision as usize;
             for k in 0..=top {
@@ -61,7 +72,7 @@ fn main() {
                     cells.entry((s - 1, t, k)).or_default().basis += n;
                 }
             }
-            for (k, r) in context.differentials(&page, top) {
+            for (k, r) in pairs {
                 if r == 1 {
                     cells.entry((s - 1, t, k)).or_default().d1 += 1;
                     cells.entry((s, t, k)).or_default().d1 += 1;

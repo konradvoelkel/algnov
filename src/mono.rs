@@ -1,8 +1,10 @@
-//! Monomials in variables of degrees 1, 3, 7, 15, 31, 63, 127 and polynomials in them mod 2^16.
+//! Monomials in variables of degrees 1, 3, 7, 15, 31, 63, 127 and polynomials in them mod 2^16 (or 2^32, 2^64).
 //!
 //! The same index sets serve the t_i, the l_i (coefficients of the logarithm) and the q_i = v_i/2,
 //! since all three have degree 2^i - 1 (half the topological degree).
 use std::collections::HashMap;
+
+use crate::matrix::Int;
 
 pub const VARS: usize = 7;
 pub type Exp = [u8; VARS];
@@ -18,8 +20,8 @@ pub struct Monomials {
     index: HashMap<Exp, u32>,
     /// `times[i][m][a]`: the index of x_i * (monomial a of degree m), for m + deg x_i <= max.
     pub times: Vec<Vec<Vec<u32>>>,
-    /// Binomial coefficients modulo 2^16.
-    pub binomial: Vec<Vec<u16>>,
+    /// Binomial coefficients modulo a power of 2.
+    pub binomial: Vec<Vec<Int>>,
 }
 
 pub fn length(e: &Exp) -> usize {
@@ -75,7 +77,7 @@ impl Monomials {
                     .collect()
             })
             .collect();
-        let mut binomial: Vec<Vec<u16>> = vec![vec![1]];
+        let mut binomial: Vec<Vec<Int>> = vec![vec![1]];
         for n in 1..=max {
             let old = &binomial[n - 1];
             let at = |k: usize| old.get(k).copied().unwrap_or(0);
@@ -95,9 +97,9 @@ impl Monomials {
 
 /// A square matrix per degree, row major: the row of a monomial in one set of variables is its
 /// expansion in the other set.
-pub struct BaseChange(pub Vec<Vec<u16>>);
+pub struct BaseChange(pub Vec<Vec<Int>>);
 
-type Poly = HashMap<Exp, u16>;
+type Poly = HashMap<Exp, Int>;
 
 fn mul(a: &Poly, b: &Poly) -> Poly {
     let mut r = Poly::new();
@@ -137,10 +139,10 @@ pub fn hazewinkel(monos: &Monomials) -> (BaseChange, BaseChange) {
         // Here variable k stands for l_{k+1}, q_{k+1}.
         for i in 1..=n {
             let shift = (1usize << i) - 1;
-            if shift >= 16 {
+            if shift >= Int::BITS as usize {
                 continue;
             }
-            let c = 1u16 << shift;
+            let c = (1 as Int) << shift;
             let two = 1 << i;
             for (e, x) in mul(&variable(i - 1), &power(&q_in_l[n - i], two)) {
                 let y = q.entry(e).or_insert(0);
@@ -158,10 +160,10 @@ pub fn hazewinkel(monos: &Monomials) -> (BaseChange, BaseChange) {
 }
 
 fn expand(monos: &Monomials, images: &[Poly]) -> BaseChange {
-    let mut out: Vec<Vec<u16>> = vec![vec![1]];
+    let mut out: Vec<Vec<Int>> = vec![vec![1]];
     for m in 1..=monos.max {
         let n = monos.count(m);
-        let mut mat = vec![0u16; n * n];
+        let mut mat = vec![0 as Int; n * n];
         for (a, e) in monos.list[m].iter().enumerate() {
             let i = (0..VARS).find(|&i| e[i] > 0).unwrap();
             let mut f = *e;
@@ -197,11 +199,11 @@ mod tests {
             let n = monos.count(m);
             for i in 0..n {
                 for j in 0..n {
-                    let s = (0..n).fold(0u16, |s, k| {
+                    let s = (0..n).fold((0 as Int), |s, k| {
                         s.wrapping_add(a.0[m][i * n + k].wrapping_mul(b.0[m][k * n + j]))
                     });
-                    assert_eq!(s, (i == j) as u16);
-                    assert_eq!(a.0[m][i * n + j] & 1, (i == j) as u16);
+                    assert_eq!(s, (i == j) as Int);
+                    assert_eq!(a.0[m][i * n + j] & 1, (i == j) as Int);
                 }
             }
         }

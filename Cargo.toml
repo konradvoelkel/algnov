@@ -7,6 +7,10 @@ publish = false
 [dependencies]
 rayon = "1"
 
+[features]
+bits32 = []
+bits64 = []
+
 [profile.release]
 opt-level = 3
 debug = 1

@@ -8,13 +8,13 @@ use rayon::prelude::*;
 
 use crate::{
     chains::variables,
-    matrix::{add_multiple, multiply},
+    matrix::{Int, add_multiple, mask, multiply},
     modi::ModI,
     mono::{BaseChange, Monomials, VARS, length, var_degree},
 };
 
 /// The matrix of each degree t, row major, on the chains of C_{s-1} and C_s.
-pub type Table = Vec<Vec<u16>>;
+pub type Table = Vec<Vec<Int>>;
 
 pub struct Context<'a> {
     pub monos: &'a Monomials,
@@ -81,7 +81,7 @@ impl<'a> Context<'a> {
                             let t = t - var_degree(i);
                             let source = &low[t][from[i] as usize * count[t]..][..count[t]];
                             if i == 0 {
-                                add_multiple(out, if back { u16::MAX } else { 1 }, source);
+                                add_multiple(out, if back { Int::MAX } else { 1 }, source);
                                 continue;
                             }
                             for (&c, &a) in self.times[columns][i].iter().zip(source) {
@@ -164,8 +164,8 @@ impl<'a> Context<'a> {
             assert!(after > 1, "the resolution modulo I is not a complex");
             (k, correction) = (after, found);
         }
-        let mask = ((1u32 << self.precision) - 1) as u16;
-        assert!(error.par_iter().flatten().all(|&v| v & mask == 0), "d^2 != 0");
+        let bits = mask(self.precision);
+        assert!(error.par_iter().flatten().all(|&v| v & bits == 0), "d^2 != 0");
         total
     }
 
@@ -175,7 +175,7 @@ impl<'a> Context<'a> {
     fn corrections(&self, s: usize, k: u32, error: &Table) -> Option<Table> {
         let (monos, chains) = (self.monos, &self.modi.chains);
         let generators = &self.modi.generators[s];
-        let (low, high) = (((1u32 << k) - 1) as u16, 1u16 << k);
+        let (low, high) = (mask(k), (1 as Int) << k);
         let solutions: Vec<Vec<(usize, Vec<u64>)>> = (0..monos.max + 1)
             .into_par_iter()
             .with_max_len(1)
