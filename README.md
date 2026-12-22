@@ -114,19 +114,18 @@ Classes with the same products cannot be told apart in this way. To settle them 
 Steenrod algebra, by a chain map:
 
 ```bash
-algnov chain-map res.bin 140 values.csv          # res.bin: the resolution stored by cmot; 140: stem + filtration
+algnov chain-map res.bin 160 values.csv          # res.bin: the resolution stored by cmot; 160: stem + filtration
 python3 scripts/exact_map.py names table.txt motivic-c-large.csv.gz values.csv
 python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120 40 exact
 ```
 
 The second command writes the exact images `bottom-exact.csv` and `top-exact.csv`, the third carries them along the products to `bottom-cell-full.csv` and `top-cell-full.csv`.
-Results with stem + filtration ≤ 140 (3 minutes on 16 threads, 1.2 GB):
+Results with stem + filtration ≤ 160 (23 minutes on 16 threads, 3.7 GB; with ≤ 140 three minutes, 1.2 GB):
 
-- The comparison is an isomorphism in all 12,020 degrees.
-- All 16,414 images that the products alone had determined agree with the exact ones.
-- In all 14,757 classes with several possible images listed, the exact one is among them.
-- Carried on to stem 120 there is no contradiction. Through stem 96 every class has one image, in the stems 97 to 99 all but 8 do, and from stem 100 to 119 the image is known for 8,094 of
-  9,804 classes from the bottom cell and 14,836 of 18,601 to the top cell. The rest are on h₁-towers that start beyond the range, or next to them.
+- The comparison is an isomorphism in all 18,224 degrees.
+- All 18,205 images that the products alone had determined agree with the exact ones. In all 21,628 classes with several possible images listed, the exact one is among them.
+- Carried on to stem 120 there is no contradiction, and **through stem 112 every class has one image in both maps**. In the stems 113 to 120 it is open for 92 of 20,986 classes
+  (all stems) from the bottom cell and 159 of 38,941 to the top cell, all on h₁-towers and beyond stem + filtration 160.
 - Against the published names (`scripts/check_sphere_map.py ... -full`): 1,961 agree, 18 differ by what those names leave open, 13 differ. The map is exact there, so the open point is which class a
   published name means.
 
