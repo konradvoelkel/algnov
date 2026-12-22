@@ -22,7 +22,7 @@ const UNROLL: usize = 8;
 /// a b, for b with `middle` rows and `width` columns.
 pub fn multiply(a: &[Int], b: &[Int], middle: usize, width: usize) -> Vec<Int> {
     if middle == 0 || width == 0 {
-        return vec![0; if middle == 0 { 0 } else { a.len() / middle * width }];
+        return vec![0; a.len().checked_div(middle).unwrap_or(0) * width];
     }
     let chunks = width.div_ceil(WIDTH);
     let mut used = vec![false; middle * chunks];

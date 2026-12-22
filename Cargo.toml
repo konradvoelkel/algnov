@@ -2,16 +2,19 @@
 name = "algnov"
 version = "0.1.0"
 edition = "2024"
+description = "The algebraic Novikov spectral sequence at the prime 2, with all differentials"
+authors = ["Konrad Völkel <mail@konradvoelkel.com>"]
+license = "Apache-2.0"
 publish = false
 
 [dependencies]
 rayon = "1"
 
 [features]
+# Integers of 32 or 64 bits, for differentials d_r with r up to 31 or 63.
 bits32 = []
 bits64 = []
 
 [profile.release]
 opt-level = 3
-debug = 1
 lto = true

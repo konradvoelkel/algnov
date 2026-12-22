@@ -127,6 +127,7 @@ impl ModI {
             let mut basis = Chains::default();
             let mut level = vec![];
             let mut next_kernel = vec![];
+            #[expect(clippy::needless_range_loop)]
             for t in 0..=max {
                 basis.next_degree(monos, &new);
                 let target = &chains[s - 1];
@@ -232,7 +233,11 @@ mod tests {
             out.sort();
             let mut r: Vec<Exp> = vec![];
             for g in out {
-                if r.last() == Some(&g) { r.pop(); } else { r.push(g); }
+                if r.last() == Some(&g) {
+                    r.pop();
+                } else {
+                    r.push(g);
+                }
             }
             r
         };

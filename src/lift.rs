@@ -7,10 +7,10 @@ use std::time::Instant;
 use rayon::prelude::*;
 
 use crate::{
-    chains::variables,
+    chains::{Link, variables},
     matrix::{Int, add_multiple, mask, multiply},
     modi::ModI,
-    mono::{BaseChange, Monomials, VARS, length, var_degree},
+    mono::{BaseChange, Monomials, length, var_degree},
 };
 
 /// The matrix of each degree t, row major, on the chains of C_{s-1} and C_s.
@@ -24,7 +24,7 @@ pub struct Context<'a> {
     pub precision: u32,
     /// By s: `Chains::times` and `Chains::links`.
     pub times: Vec<Vec<Vec<u32>>>,
-    pub links: Vec<Vec<Vec<(u8, [u32; VARS])>>>,
+    pub links: Vec<Vec<Vec<Link>>>,
 }
 
 #[derive(Default)]
@@ -72,24 +72,26 @@ impl<'a> Context<'a> {
                         break;
                     }
                     let (low, high) = table.split_at_mut(t);
-                    high[0].par_chunks_mut(count[t]).with_min_len(8).zip(links).for_each(|(out, (e, from))| {
-                        if (*e as usize) < done {
-                            return;
-                        }
-                        // l_{i+1} t_{v-i}^{2^{i+1}}, with t_0 = 1.
-                        for i in 0..=v {
-                            let t = t - var_degree(i);
-                            let source = &low[t][from[i] as usize * count[t]..][..count[t]];
-                            if i == 0 {
-                                add_multiple(out, if back { Int::MAX } else { 1 }, source);
-                                continue;
+                    high[0].par_chunks_mut(count[t]).with_min_len(8).zip(links).for_each(
+                        |(out, (e, from))| {
+                            if (*e as usize) < done {
+                                return;
                             }
-                            for (&c, &a) in self.times[columns][i].iter().zip(source) {
-                                let o = &mut out[c as usize];
-                                *o = if back { o.wrapping_sub(a) } else { o.wrapping_add(a) };
+                            // l_{i+1} t_{v-i}^{2^{i+1}}, with t_0 = 1.
+                            for i in 0..=v {
+                                let t = t - var_degree(i);
+                                let source = &low[t][from[i] as usize * count[t]..][..count[t]];
+                                if i == 0 {
+                                    add_multiple(out, if back { Int::MAX } else { 1 }, source);
+                                    continue;
+                                }
+                                for (&c, &a) in self.times[columns][i].iter().zip(source) {
+                                    let o = &mut out[c as usize];
+                                    *o = if back { o.wrapping_sub(a) } else { o.wrapping_add(a) };
+                                }
                             }
-                        }
-                    });
+                        },
+                    );
                 }
             }
         }

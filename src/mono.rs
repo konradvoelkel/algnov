@@ -199,7 +199,7 @@ mod tests {
             let n = monos.count(m);
             for i in 0..n {
                 for j in 0..n {
-                    let s = (0..n).fold((0 as Int), |s, k| {
+                    let s = (0..n).fold(0 as Int, |s, k| {
                         s.wrapping_add(a.0[m][i * n + k].wrapping_mul(b.0[m][k * n + j]))
                     });
                     assert_eq!(s, (i == j) as Int);

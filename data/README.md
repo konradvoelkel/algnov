@@ -1,0 +1,20 @@
+# Tables
+
+| File | Stems | s | R | Checked |
+|---|---|---|---|---|
+| `algnov-120.csv` | ≤ 120 | ≤ 40 | 14 | all of `scripts/check.sh`, 2026-12-22 |
+
+Each line is a tridegree with nonzero E_2, except that powers k > max(weight, 40) of I are left out (only the h_0-tower of stem 0 goes on).
+
+| Column | |
+|---|---|
+| `stem`, `f`, `weight` | the tridegree in the C-motivic Adams spectral sequence of the cofibre of τ; `f` is the Adams filtration |
+| `s`, `k` | Adams-Novikov filtration and power of I: `s = 2 weight - stem`, `f = s + k` |
+| `e2` | dimension of E_2 |
+| `sources` | `r:n ...`: n differentials d_r leave, r ≥ 2 |
+| `targets` | `r:n ...`: n differentials d_r arrive |
+
+Only ranks are given: no names of classes, no products. Differentials with r > R are not computed. Through stem 80 with s ≤ 30 a run with
+R = 45 found no others, and by degree there are none; beyond, d_r with r > 14 are not excluded.
+
+Licence: CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. The published tables used for the comparison are not in this repository.

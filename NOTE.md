@@ -16,6 +16,8 @@ so L = Z_(2)[q_1, q_2, ...], and ℓ_n ≡ q_n mod 2.
 **Lemma 1.** I^k = A ∩ 2^k L. *Proof.* c v^J = c 2^{|J|} q^J, where |J| is the number of factors. A sum Σ c_J v^J lies in 2^k L
 iff val(c_J) + |J| ≥ k for all J, iff it lies in I^k. ∎
 
+(The logarithm and the Hazewinkel generators are standard: Ravenel, *Complex cobordism*, Appendix A2.)
+
 So computing in A modulo I^R is computing with integers modulo 2^R.
 
 **Lemma 2.** With η_R(ℓ_n) = Σ_{0≤i≤n} ℓ_i t_{n-i}^{2^i} (t_0 = 1), the map L ⊗ L → L[t_1, t_2, ...], a ⊗ b ↦ a η_R(b), is an
@@ -24,6 +26,12 @@ isomorphism. *Proof.* t_n = η_R(ℓ_n) - ℓ_n - Σ_{0<i<n} ℓ_i t_{n-i}^{2^i}
 Under it Γ sits in the trivial Hopf algebroid L ⊗ L. This is why no coproduct of BP_*BP is ever computed.
 
 ## 2. Resolutions
+
+That a minimal resolution over P lifts to one over Γ, and that its primitives with the I-adic filtration compute the algebraic Novikov
+spectral sequence, is due to Wang (*Computations of the Adams-Novikov E_2-term*, Chinese Ann. Math. Ser. B 42 (2021)); he lifts by
+Gaussian elimination over A. Lifting arbitrarily and then removing the error in d d by successive
+corrections along a filtration, each a lifting problem over the associated graded algebra, is Nassau's proposal for the C-motivic Steenrod
+algebra (arXiv:1910.04063, section 7), with the Bockstein filtration; here the filtration is by powers of I.
 
 A map of cofree comodules D: Γ⊗X → Γ⊗Y is the same as a left A-linear map δ: Γ⊗X → A⊗Y, a table of δ(t^E x) in A.
 The primitives of Γ⊗X are the η_R(a)x, a in A, and D is on them
@@ -56,8 +64,8 @@ here). Gradings: a class in cohomological degree s, internal degree t (halved), 
 d_r raises k by r - 1. Examples: h_1 = (1,1,1) with s = t = 1, k = 0; h_0 = (0,1,0) with s = t = 0, k = 1.
 
 *Precision.* 2^k z in I^k gives d(2^k z) = 2^k d(z), so d modulo 2^R on L⊗X gives d: I^k → I^k/I^{k+R} for every k. **Hence R bits determine
-E_2 and all d_r with r ≤ R, and say nothing about longer ones.** Coefficients are kept modulo 2^16 and are right modulo 2^R.
-Longer differentials are excluded by degrees or by a larger R (`scripts/long.py` lists the tridegrees where one is possible).
+E_2 and all d_r with r ≤ R, and say nothing about longer ones.** Coefficients are kept modulo 2^16 (or 2^32, 2^64) and are right modulo 2^R.
+Longer differentials are excluded by degrees or by a larger R (`scripts/check_long.py` lists the tridegrees where one is possible).
 The torsion of the groups does not matter; the range of powers of 2 needed is only the length of the differentials.
 
 *Computation.* In the basis q^J x a row is d(v^J x)/2^{|J|}. The coefficient of q^K in it is divisible by 2^{|K| - |J|} (d preserves A

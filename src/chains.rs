@@ -6,6 +6,9 @@ use crate::{
 
 const NONE: u32 = u32::MAX;
 
+/// The exponent of a variable in a chain and the chains that [`Chains::links`] describes.
+pub type Link = (u8, [u32; VARS]);
+
 /// The basis of Z[x_1, x_2, ...] (x) X in all degrees up to the maximum, for a graded set X.
 ///
 /// A chain is a generator g and a monomial e without x_1. It starts in degree |g| + |e| and has
@@ -69,7 +72,9 @@ impl Chains {
             let image = |c: usize| {
                 let m = self.start[c] as usize - generators[self.generator[c] as usize].degree;
                 match monos.times[i][m].get(self.rest[c] as usize) {
-                    Some(&e) => self.position[self.generator[c] as usize].get(e as usize).copied().unwrap_or(NONE),
+                    Some(&e) => {
+                        self.position[self.generator[c] as usize].get(e as usize).copied().unwrap_or(NONE)
+                    }
                     None => NONE,
                 }
             };
@@ -80,7 +85,7 @@ impl Chains {
 
     /// For each v >= 1 and chain c: the exponent of x_{v+1} in it, and, if that is positive, the
     /// chains of c / x_{v+1} * x_{v-i}^{2^{i+1}} for i <= v (with x_0 = 1).
-    pub fn links(&self, monos: &Monomials, generators: &[Generator]) -> Vec<Vec<(u8, [u32; VARS])>> {
+    pub fn links(&self, monos: &Monomials, generators: &[Generator]) -> Vec<Vec<Link>> {
         let links = |v: usize| {
             let link = |c: usize| {
                 let t = self.start[c] as usize;
