@@ -3,7 +3,7 @@ message: >-
   If you use this program or its tables, please cite it as below, and cite Guozhen Wang's paper, whose method it follows.
 type: software
 title: "algnov: the algebraic Novikov spectral sequence at the prime 2"
-version: "0.1.0"
+version: "0.2.0"
 authors:
   - family-names: Völkel
     given-names: Konrad

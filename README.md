@@ -120,6 +120,8 @@ python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120 40 exact
 ```
 
 The second command writes the exact images `bottom-exact.csv` and `top-exact.csv`, the third carries them along the products to `bottom-cell-full.csv` and `top-cell-full.csv`.
+The file `res.bin` is too large to publish (16 GB to stem + filtration 232); `cmot` computes it again. `table.txt` is its text output.
+
 Results with stem + filtration ≤ 160 (23 minutes on 16 threads, 3.7 GB; with ≤ 140 three minutes, 1.2 GB):
 
 - The comparison is an isomorphism in all 18,224 degrees.

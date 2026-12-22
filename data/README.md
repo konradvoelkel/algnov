@@ -4,8 +4,10 @@
 |---|---|---|---|---|
 | `algnov-120.csv` | ≤ 120 | ≤ 40 | 14 | all of `scripts/check.sh`, 2026-12-22 |
 | `algnov-150.csv` | ≤ 150 | ≤ 40 | 14 | the same, 2026-12-22; we know no published table with the differentials in the stems 121 to 150 |
+| `motivic-resolution-40.bin` | stem + filtration ≤ 40 | | | for the test of the chain map only |
 
-The two tables agree through stem 120.
+The two tables agree through stem 120. The last file is the start of the minimal resolution over the C-motivic Steenrod algebra as `cmot`
+(<https://github.com/konradvoelkel/sseq>) stores it; the rest of this page is about the tables.
 
 Each line is a tridegree with nonzero E_2, except that powers k > max(weight, 40) of I are left out (only the h_0-tower of stem 0 goes on).
 

@@ -14,13 +14,16 @@ mod table;
 use std::{fs::File, io::BufWriter, path::Path, process::ExitCode};
 
 const USAGE: &str = "usage: algnov STEM MAX_S R [OUT.csv [STATE [FOLDER]]]
+       algnov chain-map RESOLUTION MAX OUT.csv
 
 E_2 and all differentials d_r with r <= R of the algebraic Novikov spectral sequence at 2 in the
 stems up to STEM and the Adams-Novikov filtrations s <= MAX_S. R is at most 15, or 31 or 63 when
 built with the feature bits32 or bits64. STEM + MAX_S is at most 508.
 With STATE the run is saved in this file now and then, and continued from it if it exists.
 With FOLDER the names of the classes, their products with h_0, h_1, h_2, ... and the differentials
-between named classes go to files in this folder; then STATE must be -.";
+between named classes go to files in this folder; then STATE must be -.
+chain-map compares the classes with a resolution over the C-motivic Steenrod algebra, stored by cmot,
+up to stem + filtration MAX; see README.md.";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
