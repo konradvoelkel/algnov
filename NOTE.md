@@ -157,3 +157,14 @@ the indeterminacy: a source up to those of longer differentials and the elements
 s = 2w - n is determined by the degree. Multiplication by h_1 is an isomorphism on E_2 from s to s+1 for s ≥ 24 through stem 114 (computed). By the five lemma it is one on E_{r+1} one step
 higher than on E_r, at worst, so with no differential longer than d_9 it is one on all pages from s = 32 on; the rows for s ≥ 40 come from this. The rules that prove d_r = 0 for all r are in the
 first lines of the script.
+
+*When all d_r vanish.* A run gives d_r for r ≤ R. `scripts/cmot_basis.py` proves d_r(x) = 0 for all r from this in three ways.
+
+1. If in all degrees in which d_r(x), r > R, could lie nothing is left on E_{R+1}, there is nothing to hit.
+2. The set of classes on which all d_r vanish contains the targets of differentials and is closed under sums and under multiplication by h_0, ..., h_3, because these have no differentials and d_r is a
+   derivation.
+3. *Division.* Let a be a power of one of these h_i and suppose all d_q vanish on a x (for example a x = 0). Let r > R be least with d_r(x) = y ≠ 0. Then y is represented on E_{R+1} by some v ≠ 0, and a y = d_r(a x) = 0
+   on E_r, so a v is on E_{R+1} a sum of targets of d_q with R < q < r. If all d_q vanish on every class that could have such a target, then a v = 0 on E_{R+1}. So if a is also injective on E_{R+1}
+   in all degrees where y could lie, there is no such y.
+
+The steps are repeated until nothing changes. This is an argument of this note, checked by nobody else; `scripts/test_permanent.py` tests the implementation with known differentials hidden.
