@@ -4,7 +4,8 @@ usage: check_sphere_map.py FOLDER names-c-2.json motivic-c-large.csv.gz [-full]
 
 A name x on the bottom cell of their table for the cofibre is the image of the class x of Ext over C, and a name
 _x maps to x on the top cell. The names for Ext over C hold up to multiples of tau and classes that a smaller
-power of tau kills, so a difference by the image of such classes is no contradiction. FOLDER has published-names.csv (match_names.py) and both maps;
+power of tau kills, so a difference by the image of such classes is no contradiction. On the top cell x stands for tau^(m-1) x: classes that a smaller
+power kills drop out, and multiples of tau give classes that only a higher power kills. FOLDER has published-names.csv (match_names.py) and both maps;
 with -full those of `sphere_map.py ... exact` are used."""
 
 import csv
@@ -74,7 +75,7 @@ for r in read("published-names"):
     d = r["stem"], r["f"], r["weight"]
     others = []
     if on_top:
-        others = [{y} for y in near["top", str(int(d[0]) - 1), str(int(d[1]) + 1), d[2]] if torsion[y] < torsion[x]]
+        others = [{y} for y in near["top", str(int(d[0]) - 1), str(int(d[1]) + 1), d[2]] if torsion[y] > torsion[x]]
     else:
         ys = [y for y in near[d] if y != x and torsion[y] < torsion[x]]
         others = [terms(bottom[y]["image"]) for y in ys if y in bottom and bottom[y]["choices"] == "1"]

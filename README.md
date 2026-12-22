@@ -98,8 +98,8 @@ Checked to stem 120 with s ≤ 40 by `scripts/check_names.sh`, 2026-12-22:
 - **Ext over ℂ:** the ranks of h₀ to h₆ agree in all 16,528 cases where the long exact sequence of τ determines a nonzero rank, and lie within its bounds in all others.
 - **Machine table of Isaksen, Wang and Xu:** 3,836 of 5,573 classes have the same name. All 833 differentials that start at a class of the same name in both have the same length
   and a target of the same name.
-- **Their curated table, to stem 110:** the ranks of h₀, h₁ and h₂ agree in 8,919 comparisons and differ in 3, at (90,9,48), (104,16,54) and (104,17,56). Of 5,041 names, 3,842 belong to
-  exactly one class here; for the other 1,199 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 25 of 17,158 conditions do not fit;
+- **Their curated table, to stem 110:** the ranks of h₀, h₁ and h₂ agree in 8,919 comparisons and differ in 3, at (90,9,48), (104,16,54) and (104,17,56). Of 5,041 names, 3,809 belong to
+  exactly one class here; for the other 1,232 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 16 of 17,250 conditions do not fit;
   they are not explained one by one.
 
 ### The maps from and to Ext over ℂ
@@ -126,8 +126,14 @@ Results with stem + filtration ≤ 160 (23 minutes on 16 threads, 3.7 GB; with �
 - All 18,205 images that the products alone had determined agree with the exact ones. In all 21,628 classes with several possible images listed, the exact one is among them.
 - Carried on to stem 120 there is no contradiction, and **through stem 112 every class has one image in both maps**. In the stems 113 to 120 it is open for 92 of 20,986 classes
   (all stems) from the bottom cell and 159 of 38,941 to the top cell, all on h₁-towers and beyond stem + filtration 160.
-- Against the published names (`scripts/check_sphere_map.py ... -full`): 1,961 agree, 18 differ by what those names leave open, 13 differ. The map is exact there, so the open point is which class a
-  published name means.
+- Against the published names (`scripts/check_sphere_map.py ... -full`): 1,951 agree, 19 differ by what those names leave open, 5 differ, and these come from three rows of the
+  published E₂ table of the cofibre (`algNovikov-E2.csv`):
+  - *D M P h₂² + D² h₀ m* (83,16,44) is listed with h₀-multiple M P h₀ r and without d₂. The authors' table for the sphere has h₀ times it equal to a multiple of τ, and d₂ = D² h₀² e₀²; so
+    does this program.
+  - *h₂ · _D² c₀ e₀²* (91,18,48) is listed as D² d₀ l. The term _t M h₀² d₀ e₀² is missing; it is in the authors' table for the sphere. This moves D² d₀ l and D² h₀ d₀ l.
+  - *g C₀* (82,12,45) is listed with h₁ g C₀ = 0 and h₂ g C₀ = D h₁² j₁, also in the table for the sphere. Here, and in the independent table of Ext over ℂ, no class has both: if
+    h₁ g C₀ = 0, then h₂ g C₀ has the further term (D e₁ + C₀) h₂ g. This moves D j₁ and D h₁ j₁.
+- With the exact maps `scripts/match_names.py` (last two arguments) finds exactly one class for 4,214 of the 5,041 published names, instead of 3,809 by products and d₂ alone.
 
 Sections 7 and 8 of [`NOTE.md`](NOTE.md) have the method.
 

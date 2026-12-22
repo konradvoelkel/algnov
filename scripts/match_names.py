@@ -1,11 +1,20 @@
 """Find the names of Isaksen, Wang and Xu among the named classes.
 
-usage: match_names.py FOLDER FOLDER-OF-algNovikov-E*.csv [OUT.csv [LAST-STEM]]
+usage: match_names.py FOLDER FOLDER-OF-algNovikov-E*.csv [OUT.csv [LAST-STEM [NAMES.json motivic-c-large.csv.gz]]]
 
 A name can be any class of its degree whose products with h_0, h_1, h_2 and whose differential fit those of the
-published table. Start with all nonzero classes and remove what does not fit, until nothing changes."""
+published table. Start with all nonzero classes and remove what does not fit, until nothing changes.
+
+With the last two arguments the exact maps from and to the sphere are used (bottom-cell-full.csv and top-cell-full.csv of
+sphere_map.py): a name of the bottom cell is in the image of Ext over C, one of the top cell is not, and where the class
+over C with this name is known the image is the right one. Such a class x is known up to classes that a smaller power
+of tau kills, which changes its image from the bottom cell, and up to multiples of tau, which changes tau^(m-1) x on the
+top cell by classes that only a higher power kills."""
 
 import csv
+import gzip
+import json
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -23,15 +32,22 @@ def page(name):
 
 
 R = page("E2")
-# The differential of a name is in the file of the page where it happens; "" for a permanent cycle, "?" if the
-# files do not say.
-D = {n: ("?", "") for n in R}
-for n in page("Einfty"):
-    D[n] = "", ""
-for file in ("E5", "E4", "E3", "E2"):
-    for n, r in page(file).items():
-        if r["drinfo"]:
-            D[n] = r["drinfo"], r["drtarget"]
+# Only d_2: the files for the later pages use some names for other classes. On E_2 their E1 has h_2 E1 = h_1 h_3 Q2, and
+# over C it has a d_3; from E_3 on E1 is a permanent cycle, so it stands for E1 + C0 there.
+# The file for E_2 leaves out d_2 between h_1-towers, so a blank means d_2 = 0 only off these towers and if the name is still there on E_3.
+E3 = page("E3")
+
+
+def on_tower(n):
+    while n in R and R[n]["h1target"] not in ("", "loc"):
+        n = R[n]["h1target"].split(" + ")[0]
+    return n in R and R[n]["h1target"] == "loc"
+
+
+D = {
+    n: ("2", r["drtarget"]) if r["drinfo"] == "2" else ("" if n in E3 and not on_tower(n) else "?", "")
+    for n, r in R.items()
+}
 where = {n: (int(r["stem"]), int(r["Adams filtration"]), int(r["weight"])) for n, r in R.items()}
 bit = {d: {x: 1 << i for i, x in enumerate(xs)} for d, xs in T.at.items()}
 
@@ -121,6 +137,67 @@ for n, d in where.items():
     names_at[d].append(n)
 C = {n: set(range(1, 1 << len(T.at[d]))) for n, d in where.items()}
 c = Counter()
+
+
+def read_map(name):
+    """The images of the classes of each degree as sets of terms, for the degrees where all are known."""
+    out, open_ = defaultdict(dict), set()
+    with open(f"{sys.argv[1]}/{name}-cell-full.csv") as f:
+        for r in csv.DictReader(f):
+            d = int(r["stem"]), int(r["f"]), int(r["weight"])
+            out[d][r["class"]] = frozenset(r["image"].split(" + ")) - {"0"}
+            if r["choices"] != "1":
+                open_.add(d)
+    return {d: x for d, x in out.items() if d not in open_}
+
+
+def use_maps(names_file, table):
+    with open(names_file) as f:
+        sphere = {name: f"{n}.{s}.{i}" for n, s, i, name in json.load(f)["rows"]}
+    torsion = {}
+    with gzip.open(table, "rt") as f:
+        for r in csv.DictReader(f):
+            torsion[f"{r['stem']}.{r['filtration']}.{r['index']}"] = int(r["tau_torsion"] or 10**6)
+    bottom, top = read_map("bottom"), read_map("top")
+    for n, r in R.items():
+        d = where[n]
+        if d not in top or d not in bottom and len(T.at[d]) > sum(1 for x in top[d].values() if x):
+            c["maps not known"] += 1
+            continue
+        texts = {("" if not a else "v0 " if a == 1 else f"v0^{a} ") + m: bit[d][m, a] for m, a in T.at[d]}
+        iota = {x: sum(texts[y] for y in ys) for x, ys in bottom.get(d, {}).items()}
+        image = span(iota.values())
+        if r["cell"] == "B":
+            x = sphere.get(n)
+            if x in iota:
+                near = span(iota[y] for y in iota if y != x and torsion[y] < torsion[x])
+                C[n] &= {iota[x] ^ v for v in near}
+                c["bottom cell, through the class over C"] += 1
+            else:
+                C[n] &= image
+                c["bottom cell, only the cell"] += 1
+            continue
+        if r["cell"] != "T":
+            c["other cell"] += 1
+            continue
+        plain = re.sub(r"^_(t(\^\d+)? )?", "", n)
+        x = sphere.get(plain)
+        kernel = sorted({y for ys in top[d].values() for y in ys})
+        pi = {texts[y]: sum(1 << kernel.index(z) for z in zs) for y, zs in top[d].items()}
+        images_ = [pi[1 << j] for j in range(len(T.at[d]))]
+        if x in kernel:
+            near = span(1 << kernel.index(y) for y in kernel if torsion[y] > torsion[x])
+            want = {1 << kernel.index(x) ^ v for v in near}
+            C[n] = {v for v in C[n] if linear(images_, v) in want}
+            c["top cell, through the class over C"] += 1
+        else:
+            C[n] -= image
+            c["top cell, only the cell"] += 1
+
+
+if len(sys.argv) > 6:
+    use_maps(sys.argv[5], sys.argv[6])
+print("names without a class:", [n for n in C if not C[n]])
 for d, ns in names_at.items():
     c["degrees"] += 1
     c["degrees with as many classes", len(T.at[d]) == len(ns)] += 1
@@ -160,8 +237,8 @@ while True:
         if i == "d":
             r = int(D[n][0] or INF)
             value = {v: differential(d, v) for v in C[n]}
-            if r == INF:
-                good = {v for v, x in value.items() if x is None or x[0] == INF}
+            if r == INF:  # d_2 is zero
+                good = {v for v, x in value.items() if x is None or x[0] > 2}
             else:
                 e = d[0] - 1, d[1] + r, d[2]
                 want = sums(targets) if targets is not None else None
