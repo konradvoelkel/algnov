@@ -97,25 +97,44 @@ impl<'a> Context<'a> {
 
     /// The step of [`Self::convert`] for l'_1 = t_1 + l_1: the binomial formula along each chain.
     fn convert_first(&self, table: &mut Table, rows: usize, columns: usize, back: bool) {
+        /// Columns that are treated together, so that all degrees of them fit into the cache.
+        const WIDTH: usize = 2048;
         let count = &self.modi.chains[columns].count;
         let start = &self.modi.chains[rows].start;
-        for t in (1..table.len()).rev() {
-            if count[t - 1] == 0 {
-                break;
+        // The rows of one chain in all its degrees, from the first one on.
+        let mut by_row: Vec<Vec<&mut [Int]>> = start.iter().map(|_| vec![]).collect();
+        for (table, &width) in table.iter_mut().zip(count) {
+            if width > 0 {
+                for (row, slices) in table.chunks_exact_mut(width).zip(&mut by_row) {
+                    slices.push(row);
+                }
             }
-            let (low, high) = table.split_at_mut(t);
-            high[0].par_chunks_mut(count[t]).with_min_len(8).zip(start).enumerate().for_each(|(r, (out, &start))| {
-                let e = t - start as usize;
-                for j in 1..=e {
-                    let c = self.monos.binomial[e][j];
-                    let c = if back && j % 2 == 1 { c.wrapping_neg() } else { c };
-                    let width = count[t - j];
-                    if c != 0 && width > 0 {
-                        add_multiple(out, c, &low[t - j][r * width..][..width]);
+        }
+        let last = self.monos.max;
+        by_row.par_iter_mut().zip(start).with_min_len(4).for_each(|(slices, &start)| {
+            let Some(widest) = slices.last().map(|s| s.len()) else { return };
+            let least = last + 1 - slices.len();
+            for c0 in (0..widest).step_by(WIDTH) {
+                for i in (1..slices.len()).rev() {
+                    let (low, high) = slices.split_at_mut(i);
+                    if high[0].len() <= c0 {
+                        break;
+                    }
+                    let e = least + i - start as usize;
+                    for j in 1..=i.min(e) {
+                        let source = &low[i - j];
+                        if source.len() <= c0 {
+                            break;
+                        }
+                        let c = self.monos.binomial[e][j];
+                        let c = if back && j % 2 == 1 { c.wrapping_neg() } else { c };
+                        if c != 0 {
+                            add_multiple(&mut high[0][c0..], c, &source[c0..source.len().min(c0 + WIDTH)]);
+                        }
                     }
                 }
-            });
-        }
+            }
+        });
     }
 
     /// Lift d_s, given d_{s-1} (which is not used for s = 1).
