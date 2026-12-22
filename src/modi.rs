@@ -82,7 +82,7 @@ impl Solver {
     }
 }
 
-fn xor(a: &mut [u64], b: &[u64]) {
+pub fn xor(a: &mut [u64], b: &[u64]) {
     for (x, y) in a.iter_mut().zip(b) {
         *x ^= y;
     }

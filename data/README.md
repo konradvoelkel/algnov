@@ -17,7 +17,7 @@ Each line is a tridegree with nonzero E_2, except that powers k > max(weight, 40
 | `sources` | `r:n ...`: n differentials d_r leave, r ≥ 2 |
 | `targets` | `r:n ...`: n differentials d_r arrive |
 
-Only ranks are given: no names of classes, no products. Differentials with r > R are not computed. Through stem 80 with s ≤ 30 a run with
+Only ranks are given; for names of classes and products run the program with a folder for names (README, "Use"). Differentials with r > R are not computed. Through stem 80 with s ≤ 30 a run with
 R = 45 found no others, and by degree there are none; beyond, d_r with r > 14 are not excluded.
 
 Licence: CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>. The published tables used for the comparison are not in this repository.

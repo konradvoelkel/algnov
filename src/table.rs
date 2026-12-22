@@ -13,6 +13,8 @@ use crate::{
     matrix::Int,
     modi::ModI,
     mono::{Monomials, hazewinkel},
+    names::Names,
+    novikov::Differential,
     state,
 };
 
@@ -64,13 +66,15 @@ fn peak_memory() -> String {
 
 /// E_2 and all d_r with r <= `precision` in the stems up to `stem` and s <= `max_s`. Progress goes to
 /// standard error if `verbose`. With `state` the run is continued from this file if it exists, and
-/// saved there now and then.
+/// saved there now and then. With `folder` the names, the products and the named differentials are
+/// written to files there.
 pub fn compute(
     stem: usize,
     max_s: usize,
     precision: u32,
     verbose: bool,
     state: Option<&Path>,
+    folder: Option<&Path>,
 ) -> std::io::Result<Vec<Row>> {
     assert!((1..Int::BITS).contains(&precision), "the precision must be 1 to {}", Int::BITS - 1);
     let start = Instant::now();
@@ -87,6 +91,11 @@ pub fn compute(
             peak_memory()
         );
     }
+    let names = folder.map(|_| Names::new(&monos, &modi));
+    if verbose && names.is_some() {
+        eprintln!("names and products, {:.1} s, {}", start.elapsed().as_secs_f64(), peak_memory());
+    }
+    let mut named = vec![];
     let context = Context::new(&monos, &modi, &q_in_l, &l_in_q, precision);
 
     let mut cells = Cells::new();
@@ -113,7 +122,7 @@ pub fn compute(
             .rev()
             .with_max_len(1)
             .map(|t| {
-                let page = context.page(s, t, &d, &free[t]);
+                let page = context.page(s, t, &d, &free[t], names.is_some());
                 let top = t.max(40) + precision as usize;
                 let pairs = context.differentials(&page, top);
                 (page, pairs)
@@ -128,8 +137,21 @@ pub fn compute(
                     cells.entry((s - 1, t, k)).or_default().basis += n;
                 }
             }
-            for (k, r) in pairs {
-                if r == 1 {
+            for Differential { k, r, ends } in pairs {
+                let wanted = r != 1 && k <= t && (s..=s + stem).contains(&(2 * t + 1));
+                if let (Some(names), Some((source, target)), true) = (&names, ends, wanted) {
+                    let source = names.class(s - 1, t, k, source.into_iter());
+                    let target = names.class(s, t, (k + r).saturating_sub(1), target.into_iter());
+                    if r > 0 || !source.is_empty() {
+                        assert!(!source.is_empty(), "the source of a differential is not zero");
+                        assert!(target.is_empty() == (r == 0), "the target of a differential is not zero");
+                        let (source, target) = (names.sum(s - 1, t, &source), names.sum(s, t, &target));
+                        named.push((2 * t + 1 - s, s - 1 + k, t, r, source, target));
+                    }
+                }
+                if r == 0 {
+                    // Only listed: all d_r vanish.
+                } else if r == 1 {
                     cells.entry((s - 1, t, k)).or_default().d1 += 1;
                     cells.entry((s, t, k)).or_default().d1 += 1;
                 } else {
@@ -158,6 +180,16 @@ pub fn compute(
         previous = Some(d);
     }
 
+    if let (Some(names), Some(folder)) = (names, folder) {
+        names.write(folder, stem, max_s)?;
+        named.sort();
+        let mut out = std::io::BufWriter::new(std::fs::File::create(folder.join("differentials.csv"))?);
+        writeln!(out, "stem,f,weight,r,source,target")?;
+        for (n, f, w, r, source, target) in named {
+            writeln!(out, "{n},{f},{w},{r},{source},{target}")?;
+        }
+        out.flush()?;
+    }
     Ok(cells
         .into_iter()
         // Beyond k = max(t, 40) the pattern repeats: 0, or the tower of 2-multiples in stem 0.
@@ -200,7 +232,7 @@ mod tests {
     fn agrees_with_the_checked_table() {
         let (stem, max_s) = (44, 20);
         let mut out = vec![];
-        write(&compute(stem, max_s, 10, false, None).unwrap(), &mut out).unwrap();
+        write(&compute(stem, max_s, 10, false, None, None).unwrap(), &mut out).unwrap();
         let table = include_str!("../data/algnov-120.csv");
         let mut want: Vec<&str> = table
             .lines()
@@ -221,7 +253,7 @@ mod tests {
     /// Ext^{1,2t}(BP_*) is cyclic of order 2 for t odd, 4 for t = 2, and 2^{v(t)+2} for t >= 4 even.
     #[test]
     fn one_line() {
-        let rows = compute(40, 3, 10, false, None).unwrap();
+        let rows = compute(40, 3, 10, false, None, None).unwrap();
         for t in 1..=20usize {
             let alive =
                 |r: &Row| r.e2 - r.sources.values().sum::<usize>() - r.targets.values().sum::<usize>();
@@ -239,11 +271,41 @@ mod tests {
     #[test]
     fn continues() {
         let path = std::env::temp_dir().join(format!("algnov-test-{}", std::process::id()));
-        let first = compute(40, 12, 10, false, Some(&path)).unwrap();
+        let first = compute(40, 12, 10, false, Some(&path), None).unwrap();
         // The file is from after the step 12 of 13.
-        assert_eq!(compute(40, 12, 10, false, Some(&path)).unwrap(), first);
-        assert_eq!(compute(40, 12, 10, false, None).unwrap(), first);
-        assert!(compute(41, 12, 10, false, Some(&path)).is_err());
+        assert_eq!(compute(40, 12, 10, false, Some(&path), None).unwrap(), first);
+        assert_eq!(compute(40, 12, 10, false, None, None).unwrap(), first);
+        assert!(compute(41, 12, 10, false, Some(&path), None).is_err());
         std::fs::remove_file(path).unwrap();
+    }
+
+    /// The named classes are as many as the table says, the names do not change the table, and some known
+    /// products and differentials are there.
+    #[test]
+    fn names() {
+        let folder = std::env::temp_dir().join(format!("algnov-names-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let (stem, max_s) = (44, 20);
+        let rows = compute(stem, max_s, 10, false, None, Some(&folder)).unwrap();
+        assert_eq!(rows, compute(stem, max_s, 10, false, None, None).unwrap());
+        let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
+        let (towers, differentials) = (read("towers.csv"), read("differentials.csv"));
+        std::fs::remove_dir_all(&folder).unwrap();
+        let mut count = BTreeMap::new();
+        for line in towers.lines().skip(1) {
+            let field: Vec<&str> = line.split(',').collect();
+            let [t, s, k] = [3, 4, 5].map(|i| field[i].parse::<usize>().unwrap());
+            // The tower of 1 does not end.
+            let length = field[6].parse().unwrap_or(41);
+            for a in 0..length {
+                *count.entry((s, t, k + a)).or_insert(0) += 1;
+            }
+        }
+        count.retain(|&(_, t, k), _| k <= t.max(40));
+        assert_eq!(count, rows.iter().map(|r| ((r.s, r.weight, r.k), r.e2)).collect());
+        // h_1 h_2 = 0, h_2^2 != 0, h_3^2 != 0, and d_2(h_4) = h_0 h_3^2.
+        assert!(towers.contains("\n[1-1],3,1,2,1,0,2,0,[2-1],0,"));
+        assert!(towers.contains("\n[1-2],7,1,4,1,0,4,[2-2],0,[2-3],"));
+        assert!(differentials.contains("\n15,1,8,2,[1-3],v0 [2-3]\n"));
     }
 }

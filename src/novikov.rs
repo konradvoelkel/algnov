@@ -9,6 +9,7 @@ use rayon::prelude::*;
 use crate::{
     lift::{Context, Table},
     matrix::{Int, add_multiple, mask},
+    modi::xor,
 };
 
 /// What is left of one degree t of C_{s-1} -> C_s after the cancellation of units.
@@ -20,6 +21,26 @@ pub struct Page {
     /// Which elements of C_s are not targets of a cancelled pair.
     pub free: Vec<bool>,
     pub matrix: Vec<Int>,
+    /// The basis elements of C_s behind the columns.
+    pub kept: Vec<usize>,
+    /// If wanted: for each row the leading part of its source, as bits for the basis of C_{s-1}.
+    pub sources: Option<Vec<Vec<u64>>>,
+}
+
+/// The power of I of a source, d of it divided by 2^k, and its leading part if wanted.
+type Reduced = (usize, Vec<Int>, Option<Vec<u64>>);
+
+/// A differential d_r from the power k of I. If the ends are wanted, the elements on which all d_r vanish
+/// are listed too, with r = 0 and no target.
+pub struct Differential {
+    pub k: usize,
+    pub r: usize,
+    /// If wanted: the basis elements in the leading parts of the source and the target.
+    pub ends: Option<(Vec<usize>, Vec<usize>)>,
+}
+
+fn ones(v: &[u64]) -> Vec<usize> {
+    (0..v.len() * 64).filter(|i| v[i / 64] >> (i % 64) & 1 == 1).collect()
 }
 
 fn inverse(x: Int) -> Int {
@@ -82,8 +103,16 @@ impl Context<'_> {
     }
 
     /// Cancel all pairs with d(e) = unit f + ... and phi(e) = phi(f).
-    pub fn page(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> Page {
+    pub fn page(&self, s: usize, t: usize, d: &Table, keep: &[bool], track: bool) -> Page {
         let (rows, columns, mut m) = self.matrix(s, t, d, keep);
+        let mut tracks: Option<Vec<Vec<u64>>> = track.then(|| {
+            let unit = |i: usize| {
+                let mut v = vec![0; keep.len().div_ceil(64)];
+                v[i / 64] = 1 << (i % 64);
+                v
+            };
+            (0..keep.len()).filter(|&i| keep[i]).map(unit).collect()
+        });
         let (height, width) = (rows.len(), columns.len());
         let bits = mask(self.precision);
         let mut free = vec![true; width];
@@ -104,6 +133,13 @@ impl Context<'_> {
             free[f] = false;
             row_left[e] = false;
             let (pivot, left) = (&pivot_row, &row_left);
+            // An even multiple of the pivot has a higher power of I than the rest of the source.
+            if let Some(tracks) = &mut tracks {
+                let own = tracks[e].clone();
+                for i in (0..height).filter(|&i| left[i] && m[i * width + f] & 1 == 1) {
+                    xor(&mut tracks[i], &own);
+                }
+            }
             m.par_chunks_mut(width).with_min_len(1 + (1 << 18) / width).enumerate().for_each(|(i, row)| {
                 if left[i] && row[f] != 0 {
                     let c = row[f].wrapping_mul(c);
@@ -113,6 +149,8 @@ impl Context<'_> {
                 }
             });
         }
+        let sources =
+            tracks.map(|tracks| (0..height).filter(|&i| row_left[i]).map(|i| tracks[i].clone()).collect());
         let kept: Vec<usize> = (0..width).filter(|&c| free[c]).collect();
         let matrix = (0..height)
             .filter(|&i| row_left[i])
@@ -124,37 +162,48 @@ impl Context<'_> {
             columns: kept.iter().map(|&c| columns[c]).collect(),
             free,
             matrix,
+            kept,
+            sources,
         }
     }
 
     /// All differentials d_r with r <= R out of the reduced C_{s-1}, by a Curtis reduction from
-    /// the power `top` of I down. Returns pairs (k, r). For k >= t the pattern is periodic, so any
+    /// the power `top` of I down. For k >= t the pattern is periodic, so any
     /// top >= t + R gives the right answer for k <= t.
-    pub fn differentials(&self, page: &Page, top: usize) -> Vec<(usize, usize)> {
+    pub fn differentials(&self, page: &Page, top: usize) -> Vec<Differential> {
         let width = page.columns.len();
         let bits = mask(self.precision);
-        // By column and power of I: the source's k, and d of it divided by 2^k.
-        let mut table: HashMap<(usize, usize), (usize, Vec<Int>)> = HashMap::new();
+        // By column and power of I: the source's k, d of it divided by 2^k, and its leading part.
+        let mut table: HashMap<(usize, usize), Reduced> = HashMap::new();
         let mut out = vec![];
         for k in (0..=top).rev() {
             for (i, _) in page.rows.iter().enumerate().filter(|(_, p)| **p <= k) {
                 let mut y = page.matrix[i * width..][..width].to_vec();
+                let mut source = page.sources.as_ref().map(|sources| sources[i].clone());
                 loop {
                     // The first of the entries with the least valuation.
                     let all = y.iter().fold(0, |all, &x| all | x);
                     if all == 0 {
+                        let ends = source.as_ref().map(|source| (ones(source), vec![]));
+                        out.extend(ends.map(|ends| Differential { k, r: 0, ends: Some(ends) }));
                         break;
                     }
                     let v = all.trailing_zeros();
                     let c = first_with(&y, all.isolate_lowest_one());
                     let to = k + v as usize;
                     assert!(page.columns[c] <= to);
-                    let Some((from, z)) = table.get(&(c, to)) else {
-                        out.push((k, v as usize + 1));
-                        table.insert((c, to), (k, y));
+                    let Some((from, z, z_source)) = table.get(&(c, to)) else {
+                        let target =
+                            || (0..width).filter(|&c| y[c] >> v & 1 == 1).map(|c| page.kept[c]).collect();
+                        let ends = source.as_ref().map(|source| (ones(source), target()));
+                        out.push(Differential { k, r: v as usize + 1, ends });
+                        table.insert((c, to), (k, y, source));
                         break;
                     };
                     let shift = (from - k) as u32;
+                    if let (0, Some(source), Some(z)) = (shift, &mut source, z_source) {
+                        xor(source, z);
+                    }
                     // z[c] is a unit times 2^{v - shift}.
                     let unit = (y[c] >> v).wrapping_mul(inverse(z[c] >> (v - shift)));
                     for (o, &x) in y.iter_mut().zip(z) {

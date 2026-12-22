@@ -70,6 +70,38 @@ The build uses the instruction set of the machine it runs on (`.cargo/config.tom
 
 (A desktop with 8 cores and AVX2, 14 to 16 threads.)
 
+### Names, products, and differentials between named classes
+
+```bash
+mkdir names && target/release/algnov 120 40 14 table.csv - names
+```
+
+A sixth argument names a folder for three files (`-` stands for no state file, which cannot be used together with names):
+
+| File | Content |
+|---|---|
+| `resolution.csv` | the generators `[s-i]` of the minimal resolution over P and their differentials; `1.0.2.0.0.0.0[1-3]` is t₁t₃² times `[1-3]` |
+| `towers.csv` | E₂ as a sum of h₀-towers: name, degree and length of each tower, its products with h₁, h₂, …, and a cocycle. An empty product is out of range, `0` is zero. |
+| `differentials.csv` | each d_r with source and target as sums of classes; r = 0 marks elements on which all d_r vanish |
+
+A class is written `v0^a v1^b … [s-i]`: the last term of its cocycle, in the style of the machine table of Isaksen, Wang and Xu. **Such a name is an
+address in this resolution, not an invariant**; section 6 of [`NOTE.md`](NOTE.md) says what is canonical. `scripts/match_names.py` finds the
+names of the published charts among these classes, as far as h₀, h₁, h₂ and the differentials determine them.
+
+To stem 120 the names and products take 7 seconds, and the three files have 15 MB; to stem 150 they take 24 seconds. Naming the differentials needs the whole run,
+with a little more memory (3.2 GB instead of 2.6 GB to stem 120).
+
+Checked to stem 120 with s ≤ 40 by `scripts/check_names.sh`, 2026-12-22:
+
+- The classes are as many as in `data/algnov-120.csv` in all 15,262 degrees, and there the sources of the differentials and the permanent cycles span E₂.
+- h_i h_j = h_j h_i, and d₂(h_i x) = h_i d₂(x) + h₀h_{i-1}²x (the last term for i ≥ 4) in all 89,981 cases with h_i x ≠ 0 in range.
+- **Ext over ℂ:** the ranks of h₀ to h₆ agree in all 16,528 cases where the long exact sequence of τ determines a nonzero rank, and lie within its bounds in all others.
+- **Machine table of Isaksen, Wang and Xu:** 3,836 of 5,573 classes have the same name. All 833 differentials that start at a class of the same name in both have the same length
+  and a target of the same name.
+- **Their curated table, to stem 110:** the ranks of h₀, h₁ and h₂ agree in 8,919 comparisons and differ in 3, at (90,9,48), (104,16,54) and (104,17,56). Of 5,041 names, 3,842 belong to
+  exactly one class here; for the other 1,199 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 25 of 17,158 conditions do not fit;
+  they are not explained one by one.
+
 ## How it was checked
 
 With s ≤ 40, by the scripts in `scripts/`. **For the differentials in the stems 121 to 150 we know no published table to compare with; there only E₂,

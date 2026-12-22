@@ -84,3 +84,29 @@ For stems ≤ N and s ≤ S all t ≤ (N+S)/2 are needed. The classes with s > a
 d d = 0 modulo I^R in every degree; each error lies in I^k and has coefficients in A; each error class is a cycle that bounds; d preserves
 A and the filtration. Tests: associativity of the product of P*, the two base changes q ↔ ℓ are inverse. These assertions together
 fail for a wrong η_R or coproduct: the resolution mod I uses the coproduct t_n ↦ Σ t_i ⊗ t_{n-i}^{2^i}, the lift only η_R.
+
+## 6. Names and products
+
+*E_2 as one filtered complex.* Put v_0 = 1. An element of E_1 = F_2[v_0, v_1, ...]⊗X_s in degree t with the power k of I becomes an element of
+V_s = F_2[q_1, q_2, ...]⊗X_s, and k gives v_0 back. So E_1 in (s, t, k) is F_k V_s, spanned by the q^J x with |J| ≤ k; d_1 is one map d: V_s → V_{s+1}
+that preserves F; multiplication by h_0 = v_0 is the inclusion F_k ⊂ F_{k+1}. Hence E_2 in (s, t, k) is H^s(F_k V), and the persistence reduction of d
+(basis ordered by |J|, reduce each d(e) by the earlier ones with the same last term) gives all k at once: each reduced d(e) with last term f is
+a cocycle z_f that exists from k = |f| on and is a boundary from k = |e| on. **E_2 is the direct sum of the h_0-towers {v_0^a z_f : 0 ≤ a < |e| - |f|}**
+and of F_2[v_0] in s = t = 0. (V is acyclic in degrees t > 0, so every cocycle there is a sum of z_f; asserted.)
+
+*The coaction.* d is the map dual to C_{s+1} → C_s of the resolution mod I: d(q^J x) = Σ (coefficient of t^F in the coaction of q^J) y over the
+terms (F, x) of the differential of y. On I^k/I^{k+1} the coaction is v_n ↦ Σ_{0≤i≤n} v_i ⊗ t_{n-i}^{2^i}, multiplicative.
+
+*Products.* h_n in Ext_P^1(F_2, F_2), n ≥ 1, is the generator of X_1 of degree 2^{n-1}. Lift it to a chain map φ: C_{s+1} → C_s of the resolution mod I
+(each step one solve). Then z ↦ z∘φ, computed by the same formula as d, is multiplication by h_n on H(F_k V) = Ext_P(F_2, I^k/I^{k+1}). The lift φ is
+unique up to homotopy, so the product of classes does not depend on it. Any other class of Ext_P(F_2, F_2) can be treated in the same way; the
+program does h_1, h_2, ... only.
+
+*Differentials.* Through the cancellations of section 3 and the Curtis reduction the program keeps the part of each source that has the least power of I;
+what is subtracted with a higher power of I does not change it. This part and the one of the target are cocycles in F_k V and F_{k+r-1} V and are written in
+the towers. For each (s, t, k) the sources of all d_r together with the elements on which all d_r vanish (listed with r = 0) span E_2.
+
+*What is canonical.* The groups, the products and the differentials as maps. **Not canonical**: the basis of X_s where several generators have the same degree;
+the choice of z_f among the classes with the same products (another order of the monomials gives other last terms); a source of d_r up to classes
+with longer differentials, and a target up to targets of shorter ones. A name v^J[s-i] is therefore an address in this resolution, not
+an invariant: it means the class of the cocycle listed for it. What carries over to other tables is the position in the products and differentials.
