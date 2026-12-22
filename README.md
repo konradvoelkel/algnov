@@ -4,7 +4,7 @@ A program for the **algebraic Novikov spectral sequence at the prime 2, with all
 the C-motivic Adams spectral sequence of the cofibre of τ. The method is Guozhen Wang's, who also wrote the program behind the published tables.
 This program does one step of it, the lift to BP_\*BP, in another way.
 
-The table through stem 120 is in [`data/`](data/README.md); it takes about 8 minutes and 2.2 GB on a desktop with 8 cores.
+The table through stem 120 is in [`data/`](data/README.md); it takes about 2.5 minutes and 2.6 GB on a desktop with 8 cores.
 
 ## Where the ideas come from
 
@@ -57,15 +57,16 @@ cargo build --release
 
 The arguments are the largest stem, the largest Adams-Novikov filtration s, and the precision R: all d_r with r ≤ R are computed, longer ones are not
 seen. R is at most 15; for 31 or 63 build with `--features bits32` or `--features bits64`. The columns are described in [`data/README.md`](data/README.md).
+A fifth argument names a file in which the state of the run is saved about once a minute. If the file exists, the run is continued from it.
 The build uses the instruction set of the machine it runs on (`.cargo/config.toml`).
 
 | Stem | s ≤ | R | Time | Memory |
 |---|---|---|---|---|
-| 50 | 20 | 8 | 1 to 6 s | 13 MB |
-| 80 | 30 | 10 | 15 to 50 s | 0.12 GB |
-| 120 | 40 | 14 | 7.6 min | 2.2 GB |
+| 50 | 20 | 8 | under 1 s | 17 MB |
+| 80 | 30 | 10 | 4 s | 0.17 GB |
+| 120 | 40 | 14 | 2.5 min | 2.6 GB |
 
-(A desktop with 8 cores, always with other jobs running, so these times are rough and too long.)
+(A desktop with 8 cores and AVX2, 14 to 16 threads.)
 
 ## How it was checked
 
