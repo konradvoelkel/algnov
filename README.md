@@ -75,8 +75,8 @@ Through stem 120 with s ≤ 40, by the scripts in `scripts/`:
 - All 2436 differentials of the machine table in [IWX-data] are found, with the same lengths, d₂ to d₉. That table ends at weight 61; it omits
   the d₂ between h₁-towers.
 - E₃, E₄, E₅ and E_∞ against the curated tables in [IWX-data] through stem 110: at most 11 of more than 3000 tridegrees differ on
-  each page, all in stems 103 to 110. We found a reason for each of them on the side of the curated files, such as differentials marked there as
-  uncertain.
+  each page, all in stems 103 to 110. Most are differentials marked as uncertain in the curated files;
+  three contradict the authors' own E₂ or machine table; two, at the edge in stem 110, are d₂ that the curated files do not list.
 - The h₁-towers that survive are those of Andrews and Miller, and Ext¹ has the known orders (weight ≤ 60).
 
 The program asserts at run time that d∘d = 0 modulo I^R, that all coefficients lie in BP_\*, and that d respects the powers of I.
