@@ -15,6 +15,10 @@ rayon = "1"
 bits32 = []
 bits64 = []
 
+[lints.clippy]
+# The indices are degrees, and mean the same in several tables.
+needless_range_loop = "allow"
+
 [profile.release]
 opt-level = 3
 lto = true

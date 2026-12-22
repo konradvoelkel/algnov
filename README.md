@@ -45,7 +45,7 @@ the proofs in the note and the comparisons below.
 
 ## Use
 
-Needs a current stable Rust (tested with 1.98).
+Needs a current stable Rust (tested with 1.98 and 1.100).
 
 ```bash
 cargo build --release
