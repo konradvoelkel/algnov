@@ -128,13 +128,14 @@ Results with stem + filtration ≤ 160 (23 minutes on 16 threads, 3.7 GB; with �
 - All 18,205 images that the products alone had determined agree with the exact ones. In all 21,628 classes with several possible images listed, the exact one is among them.
 - Carried on to stem 120 there is no contradiction, and **through stem 112 every class has one image in both maps**. In the stems 113 to 120 it is open for 92 of 20,986 classes
   (all stems) from the bottom cell and 159 of 38,941 to the top cell, all on h₁-towers and beyond stem + filtration 160.
-- Against the published names (`scripts/check_sphere_map.py ... -full`): 1,951 agree, 19 differ by what those names leave open, 5 differ, and these come from three rows of the
-  published E₂ table of the cofibre (`algNovikov-E2.csv`):
-  - *D M P h₂² + D² h₀ m* (83,16,44) is listed with h₀-multiple M P h₀ r and without d₂. The authors' table for the sphere has h₀ times it equal to a multiple of τ, and d₂ = D² h₀² e₀²; so
-    does this program.
-  - *h₂ · _D² c₀ e₀²* (91,18,48) is listed as D² d₀ l. The term _t M h₀² d₀ e₀² is missing; it is in the authors' table for the sphere. This moves D² d₀ l and D² h₀ d₀ l.
-  - *g C₀* (82,12,45) is listed with h₁ g C₀ = 0 and h₂ g C₀ = D h₁² j₁, also in the table for the sphere. Here, and in the independent table of Ext over ℂ, no class has both: if
-    h₁ g C₀ = 0, then h₂ g C₀ has the further term (D e₁ + C₀) h₂ g. This moves D j₁ and D h₁ j₁.
+- Against the published names (`scripts/check_sphere_map.py ... -full`): 1,951 agree, 19 differ by what those names leave open, 5 differ. The five go back to three rows of the
+  published E₂ table of the cofibre (`algNovikov-E2.csv`) that **we do not understand**. The tables may follow a convention that we missed, or this program or our matching of names may be wrong:
+  - *D M P h₂² + D² h₀ m* (83,16,44) is listed with h₀-multiple M P h₀ r and without d₂. The authors' table for the sphere has h₀ times it equal to a multiple of τ, and
+    d₂ = D² h₀² e₀²; this program finds the latter.
+  - *h₂ · _D² c₀ e₀²* (91,18,48) is listed as D² d₀ l. This program finds the further term _t M h₀² d₀ e₀², as the authors' table for the sphere suggests. It decides what D² d₀ l and
+    D² h₀ d₀ l are here.
+  - *g C₀* (82,12,45) is listed with h₁ g C₀ = 0 and h₂ g C₀ = D h₁² j₁, also in the table for the sphere. We find no class with both, here and in the table of Ext over ℂ by
+    `cmot`: if h₁ g C₀ = 0, then h₂ g C₀ has the further term (D e₁ + C₀) h₂ g. Only our own programs speak against the tables here. It decides what D j₁ and D h₁ j₁ are here.
 - With the exact maps `scripts/match_names.py` (last two arguments) finds exactly one class for 4,214 of the 5,041 published names, instead of 3,809 by products and d₂ alone.
 
 Sections 7 and 8 of [`NOTE.md`](NOTE.md) have the method.
