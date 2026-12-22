@@ -3,6 +3,9 @@
 | File | Stems | s | R | Checked |
 |---|---|---|---|---|
 | `algnov-120.csv` | ≤ 120 | ≤ 40 | 14 | all of `scripts/check.sh`, 2026-12-22 |
+| `algnov-150.csv` | ≤ 150 | ≤ 40 | 14 | the same, 2026-12-22; we know no published table with the differentials in the stems 121 to 150 |
+
+The two tables agree through stem 120.
 
 Each line is a tridegree with nonzero E_2, except that powers k > max(weight, 40) of I are left out (only the h_0-tower of stem 0 goes on).
 
