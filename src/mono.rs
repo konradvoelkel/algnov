@@ -20,6 +20,8 @@ pub struct Monomials {
     index: HashMap<Exp, u32>,
     /// `times[i][m][a]`: the index of x_i * (monomial a of degree m), for m + deg x_i <= max.
     pub times: Vec<Vec<Vec<u32>>>,
+    /// The degree of the monomial at each position without its power of x_1.
+    pub rest_degree: Vec<usize>,
     /// Binomial coefficients modulo a power of 2.
     pub binomial: Vec<Vec<Int>>,
 }
@@ -83,7 +85,9 @@ impl Monomials {
             let at = |k: usize| old.get(k).copied().unwrap_or(0);
             binomial.push((0..=n).map(|k| at(k).wrapping_add(if k > 0 { at(k - 1) } else { 0 })).collect());
         }
-        Self { max, list, index, times, binomial }
+        let rest = |e: &Exp| (1..VARS).map(|i| e[i] as usize * var_degree(i)).sum();
+        let rest_degree = list[max].iter().map(rest).collect();
+        Self { max, list, index, times, rest_degree, binomial }
     }
 
     pub fn count(&self, m: usize) -> usize {

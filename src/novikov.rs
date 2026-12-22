@@ -26,6 +26,14 @@ fn inverse(x: Int) -> Int {
     (0..6).fold(x, |y, _| y.wrapping_mul((2 as Int).wrapping_sub(x.wrapping_mul(y))))
 }
 
+/// The position of the first entry that has the given bit.
+fn first_with(row: &[Int], bit: Int) -> usize {
+    const STEP: usize = 64;
+    let has = |part: &&[Int]| part.iter().fold(0, |all, &x| all | x) & bit != 0;
+    let step = row.chunks(STEP).position(|part| has(&part)).unwrap();
+    step * STEP + row[step * STEP..].iter().position(|&x| x & bit != 0).unwrap()
+}
+
 impl Context<'_> {
     /// The matrix of d_s in degree t in the basis q^J x on both sides, without the rows that are
     /// not in `keep`.
@@ -132,9 +140,13 @@ impl Context<'_> {
             for (i, _) in page.rows.iter().enumerate().filter(|(_, p)| **p <= k) {
                 let mut y = page.matrix[i * width..][..width].to_vec();
                 loop {
-                    let lead = (0..width).filter(|&c| y[c] != 0).min_by_key(|&c| (y[c].trailing_zeros(), c));
-                    let Some(c) = lead else { break };
-                    let v = y[c].trailing_zeros();
+                    // The first of the entries with the least valuation.
+                    let all = y.iter().fold(0, |all, &x| all | x);
+                    if all == 0 {
+                        break;
+                    }
+                    let v = all.trailing_zeros();
+                    let c = first_with(&y, all.isolate_lowest_one());
                     let to = k + v as usize;
                     assert!(page.columns[c] <= to);
                     let Some((from, z)) = table.get(&(c, to)) else {

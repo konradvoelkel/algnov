@@ -4,11 +4,6 @@ use crate::{
     mono::{Exp, Monomials, VARS, length, var_degree},
 };
 
-const NONE: u32 = u32::MAX;
-
-/// The exponent of a variable in a chain and the chains that [`Chains::links`] describes.
-pub type Link = (u8, [u32; VARS]);
-
 /// The basis of Z[x_1, x_2, ...] (x) X in all degrees up to the maximum, for a graded set X.
 ///
 /// A chain is a generator g and a monomial e without x_1. It starts in degree |g| + |e| and has
@@ -64,49 +59,6 @@ impl Chains {
     /// The number of factors of the monomial of each chain, in degree t.
     pub fn lengths(&self, monos: &Monomials, generators: &[Generator], t: usize) -> Vec<usize> {
         (0..self.count[t]).map(|c| length(&self.exponent(monos, generators, c, t))).collect()
-    }
-
-    /// For each i, the position of x_{i+1} c for every chain c, or `NONE` beyond the maximum.
-    pub fn times(&self, monos: &Monomials, generators: &[Generator]) -> Vec<Vec<u32>> {
-        let map = |i: usize| {
-            let image = |c: usize| {
-                let m = self.start[c] as usize - generators[self.generator[c] as usize].degree;
-                match monos.times[i][m].get(self.rest[c] as usize) {
-                    Some(&e) => {
-                        self.position[self.generator[c] as usize].get(e as usize).copied().unwrap_or(NONE)
-                    }
-                    None => NONE,
-                }
-            };
-            (0..self.start.len()).map(image).collect()
-        };
-        (0..VARS).map(map).collect()
-    }
-
-    /// For each v >= 1 and chain c: the exponent of x_{v+1} in it, and, if that is positive, the
-    /// chains of c / x_{v+1} * x_{v-i}^{2^{i+1}} for i <= v (with x_0 = 1).
-    pub fn links(&self, monos: &Monomials, generators: &[Generator]) -> Vec<Vec<Link>> {
-        let links = |v: usize| {
-            let link = |c: usize| {
-                let t = self.start[c] as usize;
-                let g = self.generator[c] as usize;
-                let e = self.exponent(monos, generators, c, t);
-                let mut from = [NONE; VARS];
-                if v > 0 && e[v] > 0 {
-                    for i in 0..=v {
-                        let mut f = e;
-                        f[v] -= 1;
-                        if i < v {
-                            f[v - i - 1] += 1 << (i + 1);
-                        }
-                        from[i] = self.position[g][monos.find(&f)];
-                    }
-                }
-                (e[v], from)
-            };
-            (0..self.start.len()).map(link).collect()
-        };
-        (0..VARS).map(links).collect()
     }
 }
 

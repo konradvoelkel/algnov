@@ -7,10 +7,10 @@ use std::time::Instant;
 use rayon::prelude::*;
 
 use crate::{
-    chains::{Link, variables},
+    coordinates::{self, Columns, Rows},
     matrix::{Int, add_multiple, mask, multiply},
     modi::ModI,
-    mono::{BaseChange, Monomials, length, var_degree},
+    mono::{BaseChange, Monomials, length},
 };
 
 /// The matrix of each degree t, row major, on the chains of C_{s-1} and C_s.
@@ -22,9 +22,11 @@ pub struct Context<'a> {
     pub q_in_l: &'a BaseChange,
     pub l_in_q: &'a BaseChange,
     pub precision: u32,
-    /// By s: `Chains::times` and `Chains::links`.
-    pub times: Vec<Vec<Vec<u32>>>,
-    pub links: Vec<Vec<Vec<Link>>>,
+    rows: Rows,
+    /// By s.
+    columns: Vec<Vec<Columns>>,
+    /// The degrees of the generators, by s.
+    degrees: Vec<Vec<usize>>,
 }
 
 #[derive(Default)]
@@ -42,10 +44,10 @@ impl<'a> Context<'a> {
         l_in_q: &'a BaseChange,
         precision: u32,
     ) -> Self {
-        let all = || modi.chains.iter().zip(&modi.generators);
-        let times = all().map(|(c, g)| c.times(monos, g)).collect();
-        let links = all().map(|(c, g)| c.links(monos, g)).collect();
-        Self { monos, modi, q_in_l, l_in_q, precision, times, links }
+        let degrees: Vec<Vec<usize>> =
+            modi.generators.iter().map(|g| g.iter().map(|g| g.degree).collect()).collect();
+        let columns = modi.chains.iter().zip(&degrees).map(|(c, d)| Columns::groups(monos, c, d)).collect();
+        Self { monos, modi, q_in_l, l_in_q, precision, rows: Rows::new(monos), columns, degrees }
     }
 
     fn zero(&self, rows: usize, columns: usize) -> Table {
@@ -53,90 +55,9 @@ impl<'a> Context<'a> {
         (0..=self.monos.max).map(|t| vec![0; c[rows].count[t] * c[columns].count[t]]).collect()
     }
 
-    /// Rewrite left-linear functionals on BP_*BP (x) X_{rows}, given by their values on monomials
-    /// in the t_i, as values on monomials in the l'_i = eta_R(l_i), or back.
-    /// l'_n = t_n + sum_{0<i<n} l_i t_{n-i}^{2^i} + l_n.
     fn convert(&self, table: &mut Table, rows: usize, columns: usize, back: bool) {
-        let vars = 0..variables(self.monos.max);
-        let order: Vec<usize> = if back { vars.collect() } else { vars.rev().collect() };
-        let count = &self.modi.chains[columns].count;
-        for &v in &order {
-            if v == 0 {
-                self.convert_first(table, rows, columns, back);
-                continue;
-            }
-            let links = &self.links[rows][v];
-            for done in 1..=self.monos.max / var_degree(v) {
-                for t in (done * var_degree(v)..table.len()).rev() {
-                    if count[t - 1] == 0 {
-                        break;
-                    }
-                    let (low, high) = table.split_at_mut(t);
-                    high[0].par_chunks_mut(count[t]).with_min_len(8).zip(links).for_each(
-                        |(out, (e, from))| {
-                            if (*e as usize) < done {
-                                return;
-                            }
-                            // l_{i+1} t_{v-i}^{2^{i+1}}, with t_0 = 1.
-                            for i in 0..=v {
-                                let t = t - var_degree(i);
-                                let source = &low[t][from[i] as usize * count[t]..][..count[t]];
-                                if i == 0 {
-                                    add_multiple(out, if back { Int::MAX } else { 1 }, source);
-                                    continue;
-                                }
-                                for (&c, &a) in self.times[columns][i].iter().zip(source) {
-                                    let o = &mut out[c as usize];
-                                    *o = if back { o.wrapping_sub(a) } else { o.wrapping_add(a) };
-                                }
-                            }
-                        },
-                    );
-                }
-            }
-        }
-    }
-
-    /// The step of [`Self::convert`] for l'_1 = t_1 + l_1: the binomial formula along each chain.
-    fn convert_first(&self, table: &mut Table, rows: usize, columns: usize, back: bool) {
-        /// Columns that are treated together, so that all degrees of them fit into the cache.
-        const WIDTH: usize = 2048;
-        let count = &self.modi.chains[columns].count;
-        let start = &self.modi.chains[rows].start;
-        // The rows of one chain in all its degrees, from the first one on.
-        let mut by_row: Vec<Vec<&mut [Int]>> = start.iter().map(|_| vec![]).collect();
-        for (table, &width) in table.iter_mut().zip(count) {
-            if width > 0 {
-                for (row, slices) in table.chunks_exact_mut(width).zip(&mut by_row) {
-                    slices.push(row);
-                }
-            }
-        }
-        let last = self.monos.max;
-        by_row.par_iter_mut().zip(start).with_min_len(4).for_each(|(slices, &start)| {
-            let Some(widest) = slices.last().map(|s| s.len()) else { return };
-            let least = last + 1 - slices.len();
-            for c0 in (0..widest).step_by(WIDTH) {
-                for i in (1..slices.len()).rev() {
-                    let (low, high) = slices.split_at_mut(i);
-                    if high[0].len() <= c0 {
-                        break;
-                    }
-                    let e = least + i - start as usize;
-                    for j in 1..=i.min(e) {
-                        let source = &low[i - j];
-                        if source.len() <= c0 {
-                            break;
-                        }
-                        let c = self.monos.binomial[e][j];
-                        let c = if back && j % 2 == 1 { c.wrapping_neg() } else { c };
-                        if c != 0 {
-                            add_multiple(&mut high[0][c0..], c, &source[c0..source.len().min(c0 + WIDTH)]);
-                        }
-                    }
-                }
-            }
-        });
+        let rows = (&self.modi.chains[rows], &self.degrees[rows][..]);
+        coordinates::change(self.monos, &self.rows, rows, &self.columns[columns], table, back);
     }
 
     /// Lift d_s, given d_{s-1} (which is not used for s = 1).
