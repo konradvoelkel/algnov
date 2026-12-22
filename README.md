@@ -102,6 +102,10 @@ Checked to stem 120 with s ≤ 40 by `scripts/check_names.sh`, 2026-12-22:
   exactly one class here; for the other 1,232 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 16 of 17,250 conditions do not fit;
   they are not explained one by one.
 
+### Time and memory
+
+`python3 scripts/measure.py target/release/algnov OUT` runs the stems 50, 60, …, 150 one after the other and writes time, peak memory and the load by other programs to `OUT/runs.csv`.
+
 ### The maps from and to Ext over ℂ
 
 ```bash
