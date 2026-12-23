@@ -105,10 +105,12 @@ def main():
 
     def targets(name, column):
         text = info[name][column]
-        parts = [p.strip() for p in text.split("+")] if text else []
+        # A name can contain a plus sign, as P(A+A').
+        parts = [text] if text in where else [p.strip() for p in text.split("+")] if text else []
+        lost.update(p for p in parts if p not in where)
         return [p for p in parts if p in where]
 
-    bad = []
+    bad, lost = [], set()
     for d in sorted(complete):
         if not 0 < d[0] <= top:
             continue
@@ -162,6 +164,7 @@ def main():
                 bad.append((d, f, theirs, rank))
     for k, v in count.items():
         print(f"{k}: {v}")
+    print("targets not in the list:", sorted(lost))
     print("different:", len(bad))
     for b in bad:
         print("  ", *b)

@@ -114,7 +114,7 @@ A line has the exponents e of the cyclic groups Z/2^e, elements that span the fi
 
 Checked by `scripts/check_groups.py` in the stems 1 to 60 with s ≤ 24, 2026-12-23: the filtration quotients agree with the table of the spectral sequence in all 800 degrees. Against the published E∞ page of
 Isaksen, Wang and Xu with its hidden extensions: 564 of 565 groups have the same type, and all compared images of η and ν have the same order.
-The other group is in stem 45, s = 3: Z/16 and three Z/2, because 4θ₄.₅ is not zero there. The authors describe this hidden 4-extension in arXiv:2001.04511; their table has no column for it.
+To stem 80 with s ≤ 16 the result is the same: 568 of 569 groups, and all compared images (35 seconds). The other group is in stem 45, s = 3: Z/16 and three Z/2, because 4θ₄.₅ is not zero there. The authors describe this hidden 4-extension in arXiv:2001.04511; their table has no column for it.
 
 **The method and the result are not new in this range**: Isaksen, Wang and Xu computed the multiplications by 2, η and ν in the same way.
 
