@@ -102,6 +102,22 @@ Checked to stem 120 with s ≤ 40 by `scripts/check_names.sh`, 2026-12-22:
   exactly one class here; for the other 1,232 several classes fit, mostly in degrees with classes on h₁-towers that their table does not list. 16 of 17,250 conditions do not fit;
   they are not explained one by one.
 
+### The groups
+
+```bash
+cargo build --release --features bits64 && target/release/algnov groups 60 24 52 groups.csv
+```
+
+writes the groups Ext over BP_\*BP themselves, that is the homotopy groups of the cofibre of τ, with the multiplications by 2, η, ν and σ, hidden extensions included
+([`NOTE.md`](NOTE.md), section 10). The run checks that its precision determines the groups and stops if not. This one takes about 12 seconds.
+A line has the exponents e of the cyclic groups Z/2^e, elements that span the filtration (`f:coordinates`), and the images of the generators; `?` is out of range.
+
+Checked by `scripts/check_groups.py` in the stems 1 to 60 with s ≤ 24, 2026-12-23: the filtration quotients agree with the table of the spectral sequence in all 800 degrees. Against the published E∞ page of
+Isaksen, Wang and Xu with its hidden extensions: 564 of 565 groups have the same type, and all compared images of η and ν have the same order.
+The other group is in stem 45, s = 3: Z/16 and three Z/2, because 4θ₄.₅ is not zero there. The authors describe this hidden 4-extension in arXiv:2001.04511; their table has no column for it.
+
+**The method and the result are not new in this range**: Isaksen, Wang and Xu computed the multiplications by 2, η and ν in the same way.
+
 ### Time and memory
 
 `python3 scripts/measure.py target/release/algnov OUT` runs the stems 50, 60, …, 150 one after the other and writes time, peak memory and the load by other programs to `OUT/runs.csv`.

@@ -58,7 +58,7 @@ fn first_with(row: &[Int], bit: Int) -> usize {
 impl Context<'_> {
     /// The matrix of d_s in degree t in the basis q^J x on both sides, without the rows that are
     /// not in `keep`.
-    fn matrix(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> (Vec<usize>, Vec<usize>, Vec<Int>) {
+    pub fn matrix(&self, s: usize, t: usize, d: &Table, keep: &[bool]) -> (Vec<usize>, Vec<usize>, Vec<Int>) {
         let (generators, chains) = (&self.modi.generators, &self.modi.chains);
         let monos = self.monos;
         let columns = chains[s].lengths(monos, &generators[s], t);

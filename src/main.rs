@@ -3,6 +3,7 @@ mod chain_map;
 mod chains;
 mod cofibre;
 mod coordinates;
+mod groups;
 mod lift;
 mod matrix;
 mod modi;
@@ -15,6 +16,7 @@ mod table;
 use std::{fs::File, io::BufWriter, path::Path, process::ExitCode};
 
 const USAGE: &str = "usage: algnov STEM MAX_S R [OUT.csv [STATE [FOLDER [cofibres]]]]
+       algnov groups STEM MAX_S R OUT.csv
        algnov chain-map RESOLUTION MAX OUT.csv
 
 E_2 and all differentials d_r with r <= R of the algebraic Novikov spectral sequence at 2 in the
@@ -24,6 +26,8 @@ With STATE the run is saved in this file now and then, and continued from it if 
 With FOLDER the names of the classes, their products with h_0, h_1, h_2, ... and the differentials
 between named classes go to files in this folder; then STATE must be -.
 With the word cofibres the same is done for the cofibres of 2, eta and nu, in the folders C2, Ceta and Cnu there.
+groups writes the groups Ext over BP_*BP themselves, with 2, eta, nu and sigma, in the stems 1 to STEM. It needs a
+large R: 63 and the feature bits64.
 chain-map compares the classes with a resolution over the C-motivic Steenrod algebra, stored by cmot,
 up to stem + filtration MAX; see README.md.";
 
@@ -37,6 +41,28 @@ fn main() -> ExitCode {
         let modi = modi::ModI::new(&monos, max / 2 + 1);
         let names = names::Names::new(&monos, &modi);
         return match chain_map::compare(&monos, &modi, &names, Path::new(file), max, Path::new(out)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("algnov: {error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if let [command, stem, max_s, r, out] = &args[..]
+        && command == "groups"
+        && let (Ok(stem), Ok(max_s), Ok(r)) = (stem.parse(), max_s.parse(), r.parse())
+        && (1..matrix::Int::BITS).contains(&r)
+    {
+        let write = || -> std::io::Result<()> {
+            let mut file = BufWriter::new(File::create(out)?);
+            use std::io::Write;
+            writeln!(file, "{}", groups::Group::header())?;
+            for group in table::groups(stem, max_s, r) {
+                writeln!(file, "{}", group.line())?;
+            }
+            file.flush()
+        };
+        return match write() {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("algnov: {error}");

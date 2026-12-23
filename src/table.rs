@@ -10,6 +10,7 @@ use rayon::prelude::*;
 
 use crate::{
     cofibre::{Cofibre, KINDS},
+    groups::Group,
     lift::{Context, Timings},
     matrix::Int,
     modi::ModI,
@@ -222,6 +223,33 @@ pub fn compute(
         .collect())
 }
 
+/// The groups Ext over BP_*BP in the stems 1 to `stem` and 1 <= s <= `max_s`.
+pub fn groups(stem: usize, max_s: usize, precision: u32) -> Vec<Group> {
+    let start = Instant::now();
+    let max = (stem + max_s) / 2 + 1;
+    let monos = Monomials::new(max);
+    let (q_in_l, l_in_q) = hazewinkel(&monos);
+    let modi = ModI::new(&monos, max_s + 1);
+    let context = Context::new(&monos, &modi, &q_in_l, &l_in_q, precision);
+    let (mut out, mut last, mut previous) = (vec![], vec![], None);
+    // Which basis elements of C_{s-1} are not pivots of cocycles.
+    let mut free: Vec<Vec<bool>> = (0..=max).map(|t| vec![true; modi.chains[0].count[t]]).collect();
+    for s in 1..=max_s + 1 {
+        let d = context.lift(s, previous.as_ref(), &mut Timings::default());
+        let lifted = start.elapsed().as_secs_f64();
+        let new = context.groups(s, &d, stem, &mut last, &mut free);
+        out.extend(std::mem::replace(&mut last, new));
+        eprintln!(
+            "s {s}: lifted at {lifted:.1} s, groups at {:.1} s, {}",
+            start.elapsed().as_secs_f64(),
+            peak_memory()
+        );
+        previous = Some(d);
+    }
+    out.sort_by_key(|g| (2 * g.t - g.s, g.s));
+    out
+}
+
 pub fn write(rows: &[Row], out: &mut dyn Write) -> std::io::Result<()> {
     let list =
         |m: &BTreeMap<usize, usize>| m.iter().map(|(r, n)| format!("{r}:{n}")).collect::<Vec<_>>().join(" ");
@@ -355,5 +383,31 @@ mod tests {
         assert!(towers.contains("\n[1-1],3,1,2,1,0,2,0,[2-1],0,"));
         assert!(towers.contains("\n[1-2],7,1,4,1,0,4,[2-2],0,[2-3],"));
         assert!(differentials.contains("\n15,1,8,2,[1-3],v0 [2-3]\n"));
+    }
+
+    /// Orders on the 1-line, the group of theta_{4.5}, two products, and that a precision that is too small is refused.
+    #[test]
+    fn known_groups() {
+        if Int::BITS < 64 {
+            return;
+        }
+        let groups = groups(45, 4, 45);
+        let find = |stem: usize, s: usize| groups.iter().find(|g| (2 * g.t - g.s, g.s) == (stem, s)).unwrap();
+        for t in 1..=23usize {
+            let want = match t {
+                2 => 2,
+                _ if t % 2 == 1 => 1,
+                _ => t.trailing_zeros() + 2,
+            };
+            assert_eq!(find(2 * t - 1, 1).exponents, [want], "t = {t}");
+        }
+        let mut exponents = find(45, 3).exponents.clone();
+        exponents.sort();
+        assert_eq!(exponents, [1, 1, 1, 4]);
+        // eta nu = 0, and nu^2 is not zero.
+        let nu = &find(3, 1).products;
+        assert_eq!(nu[0], Some(vec![vec![]]));
+        assert_eq!(nu[1], Some(vec![vec![1, 0]]));
+        assert!(std::panic::catch_unwind(|| super::groups(45, 4, 8)).is_err());
     }
 }

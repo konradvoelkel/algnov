@@ -212,3 +212,23 @@ cells satisfy f ≤ w (with weights counted from the cell) outside the infinite 
 bottom cell, where π(y) = h e'. So its differentials are images of those of y, as long as these are not zero there.
 
 *Lifts.* A class over the top cell is determined only up to classes of the bottom cell; the choice in the tables has no meaning.
+
+## 10. The groups and the multiplications by 2, η, ν and σ
+
+The spectral sequence gives the quotients of a filtration of H^{s,t} = Ext_Γ^{s,2t}(A, A). `algnov groups` computes the groups. (An argument of this note, read by no expert.)
+
+*The group.* C^s = A⊗X_s is free of finite rank over Z_(2) in each degree t, and for t > 0 the complex is acyclic over Q. So im d has full rank in the cocycles, and **H^{s,t} is the torsion of
+the cokernel of the integer matrix M of d: C^{s-1} → C^s** in the basis v^J x. The rank ρ of M is the alternating sum of the ranks of C^{s-1}, C^{s-2}, ....
+
+*Precision.* d is known up to errors that map I^k to I^{k+R}, so the entry (J, K) of M is known modulo 2^{R+|J|-|K|}, and M modulo 2^P with P = R - max|K| + min|J| ≥ R - t. **If the
+Smith form of the computed matrix has ρ entries 2^a with a < P, they are the entries for M.** *Proof.* Write the computed matrix as UDV and M = U(D + 2^P E)V. The entries of D that are not
+among the ρ are divisible by 2^P. On the ρ×ρ block D + 2^P E = D(1 + 2F), and clearing with it leaves entries divisible by 2^P. The rank of M is ρ, so they vanish. ∎ The program counts to ρ and asserts a < P, so a run
+that ends has proved its orders.
+
+Rows are left out by exactness: if a cocycle z of C^{s-1} has a unit at f, then dz = 0 makes the row of f a combination of the others.
+
+*Filtration.* F^k H is what cocycles in I^k represent. A basis of the cocycles whose leading forms are independent over F_2[v_0] gives F^k H as the span of 2^{max(0, k-j)} z, with j the power of I of z. The coefficient of v^K
+is known modulo 2^{adic-|K|}; the program asserts that each leading form lies below that bound.
+
+*Products.* If η_R(y) - y is integral for a y in L, then z ↦ d(y z) for cocycles z is multiplication by its class in Ext^1, up to sign, since d(yz) is the connecting map of the extension of
+section 9. Used are y = q_1 for η, q_1² for ν, and q_1⁴ + 2q_1q_2 = (v_1⁴ + 8v_1v_2)/16 for σ, a generator of Ext^1 in degree 4 up to a unit (its order there is 16). That d(yz) is again an integral cocycle is asserted each time.
