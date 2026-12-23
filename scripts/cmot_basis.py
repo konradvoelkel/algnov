@@ -30,7 +30,8 @@ program checks this condition in the stems up to LAST.
 
 That d_r(x) = 0 for all r is proved in these ways, applied until nothing changes. KNOWN is the permanent.csv of another
 run, whose rows with `all` are taken over. a is a product of h_0, ..., h_3, on which all d_r vanish.
-  1. No class is left after page R in the degrees in which a longer differential could end.
+  0. Only classes that go to zero when h_1 is inverted can be hit by a d_r with r >= 3: see h1_local.py.
+  1. No such class is left after page R in the degrees in which a longer differential could end.
   2. x is the target of a differential, or a sum of h_i y with y proved, i <= 3.
   3. a x is proved, multiplication by a is injective on what is left after page R in those degrees, and nothing that is not
      proved could hit the product by a differential between page R and r."""
@@ -42,6 +43,7 @@ import subprocess
 import sys
 from collections import Counter, defaultdict
 
+from h1_local import Local
 from named import Table, total
 
 
@@ -202,7 +204,32 @@ def extend(rows, at, h, last, max_s):
     return done
 
 
-def permanent(rows, targets, at, h, last, pages, known):
+def in_generators(maps, local):
+    """The value of `local` on sums of generators of cmot in one degree, None where it is not known."""
+    back = {}
+
+    def value(key, y):
+        if key not in back:
+            back[key] = Span()
+            for x, image in list(maps[key].rows.values()) if key in maps else ():
+                if (v := local(x)) is not None:
+                    back[key].add(image, {1} if v else ())
+        x = back[key][y]
+        return None if x is None else len(x)
+
+    return value
+
+
+def not_local(key, sums, local):
+    """The sums on which `local` is zero, all of them where it is not known."""
+    values = [local(key, x) for x in sums]
+    if None in values or 1 not in values:
+        return sums
+    first = sums[values.index(1)]
+    return [x ^ first if v else x for x, v in zip(sums, values, strict=True) if x is not first]
+
+
+def permanent(rows, targets, at, h, last, pages, known, local=None):
     """For each degree the span of the classes on which all differentials are proved to vanish."""
     proved = defaultdict(Span)
 
@@ -227,10 +254,13 @@ def permanent(rows, targets, at, h, last, pages, known):
     left_after = {}
 
     def left(key):
-        """A complement of the targets among the classes left after the last page, None if not known. Not for the last stem."""
+        """What a longer differential can hit: a complement of the targets among the classes left after the last page, None
+        if not known. Not for the last stem."""
         if key not in left_after:
             ok = key in cycles and key[0] < last and all(y is not None for _, y in targets.get(key, ()))
             left_after[key] = complement([y for _, y in targets.get(key, ())], cycles[key]) if ok else None
+            if ok and local and pages >= 2:
+                left_after[key] = not_local(key, left_after[key], local)
         return left_after[key] if key in at else []
 
     def ends(key):
@@ -360,7 +390,7 @@ def main():
         for page, _, target in here:
             if page:
                 targets[n - 1, f + page, w].append((page, target))
-    proved = permanent(rows, targets, at, h, last, pages, read_permanent(known) if known else ())
+    proved = permanent(rows, targets, at, h, last, pages, read_permanent(known) if known else (), in_generators(maps, Local(folder, names)))
 
     os.makedirs(out, exist_ok=True)
     inputs = [f"{folder}/towers.csv", f"{folder}/differentials.csv", table, values]

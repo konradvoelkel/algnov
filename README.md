@@ -171,7 +171,8 @@ The names here are addresses in this program's resolution. For work with the pro
 algnov 120 40 14 table.csv - names
 python3 scripts/cmot_basis.py names table.txt values.csv out 112 40 14   # differentials.csv, permanent.csv, degrees.csv
 python3 scripts/check_cmot_basis.py out table.txt data/algnov-150.csv
-python3 scripts/test_permanent.py out table.txt
+python3 scripts/test_permanent.py out table.txt names values.csv
+python3 scripts/test_h1_local.py out table.txt names values.csv
 python3 scripts/cmot_maps.py table.txt maps.csv 112 224                  # both maps, from the output of cmot alone
 python3 scripts/check_cmot_tables.py out maps.csv TABLES                 # TABLES: what cmot_tables of the sseq fork writes
 ```

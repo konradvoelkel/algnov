@@ -1,19 +1,22 @@
-"""Test the rules by which cmot_basis.py proves that all differentials vanish on a class: test_permanent.py OUT TABLE.txt
+"""Test the rules by which cmot_basis.py proves that all differentials vanish on a class: test_permanent.py OUT TABLE.txt [FOLDER VALUES.csv]
 
 For each P the differentials longer than d_P are hidden: their sources count as classes with d_r = 0 for r <= P only. Whatever the rules
-prove from the rest must be a sum of classes that no differential at all leaves, as OUT has them."""
+prove from the rest must be a sum of classes that no differential at all leaves, as OUT has them. With FOLDER and VALUES.csv, the arguments of cmot_basis.py,
+rule 0 (h1_local.py) is tested too."""
 
 import sys
 from collections import defaultdict
 
 from check_cmot_basis import total
-from cmot_basis import Span, permanent, read_cmot
+from cmot_basis import Span, comparison, in_generators, permanent, read_cmot
+from h1_local import Local
+from named import Table
 
 
 def main():
     import csv
 
-    out, table = sys.argv[1:]
+    out, table, *more = sys.argv[1:]
     at, h = read_cmot(table)
     rows = defaultdict(list)
     for name in ("differentials", "permanent"):
@@ -23,7 +26,10 @@ def main():
                 page = int(r.get("page", 0))
                 x = total(r["source"] if page else r["class"])
                 rows[key].append((page, x, total(r["target"]) if page else None))
-    last = max(rows)[0]
+    last, local = max(rows)[0], None
+    if more:
+        names = Table(more[0], height=300)
+        local = in_generators(comparison(names, at, h, more[1], last), Local(more[0], names))
     for hide in range(2, 10):
         seen, targets = {}, defaultdict(list)
         for (n, f, w), here in rows.items():
@@ -31,7 +37,7 @@ def main():
             for page, _, y in here:
                 if 0 < page <= hide:
                     targets[n - 1, f + page, w].append((page, y))
-        proved = permanent(seen, targets, at, h, last, hide, ())
+        proved = permanent(seen, targets, at, h, last, hide, (), local)
         hidden = sum(page > hide for here in rows.values() for page, _, _ in here)
         good = wrong = 0
         for key, span in list(proved.items()):

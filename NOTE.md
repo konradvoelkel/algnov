@@ -158,7 +158,28 @@ s = 2w - n is determined by the degree. Multiplication by h_1 is an isomorphism 
 higher than on E_r, at worst, so with no differential longer than d_9 it is one on all pages from s = 32 on; the rows for s ≥ 40 come from this. The rules that prove d_r = 0 for all r are in the
 first lines of the script.
 
-*When all d_r vanish.* A run gives d_r for r ≤ R. `scripts/cmot_basis.py` proves d_r(x) = 0 for all r from this in three ways.
+*What no long differential hits.* (`scripts/h1_local.py`.) Andrews and Miller (arXiv:1710.08018, Proposition 6.3; their h_0, q_i, d_{r-1} are h_1, v_i, d_r here) invert h_1:
+
+    h_1^{-1} E_2 = F_2[h_1^{±1}, v_1^2, v_2, v_3, ...],   d_2 v_{n+1} = h_1 v_n^2 for n ≥ 2,   and h_1, v_1^2, v_2 are permanent cycles.
+
+So h_1^{-1} E_3 = F_2[h_1^{±1}, v_1^2, v_2]/(v_2^2) and there d_r = 0 for r ≥ 3. The localization is a map of spectral sequences: h_1 is a permanent cycle, and the colimit along h_1 is exact. Hence **a class of E_r, r ≥ 3, whose image in h_1^{-1} E_3 is not zero is not hit by d_r**. The image is read off a cocycle:
+
+**Lemma.** Let s ≥ 1, let z = Σ c_x x be a cocycle of E_1 = F_2[v_0, v_1, ...]⊗X_s, and let c be the coefficient of the generator [s-0] = h_1^s. Then c is a polynomial in v_0, v_1^2, v_2, ..., and the image of z in
+h_1^{-1} E_2 is h_1^s c with v_0 = 0. Its class in h_1^{-1} E_3 is h_1^s times the sum of the terms v_1^{2i} v_2^e, e ≤ 1, of c.
+
+*Proof.* Let E = P/(t_1^2, t_2, ...). Restriction to E is an isomorphism after h_1 is inverted, and for s ≥ 1 multiplication by h_1 is one on H^s(E; M) = ker/im of the operator P^1 (loc. cit., Proposition 4.3).
+On F_2[v_0, v_1, ...] the coaction v_n ↦ Σ v_i ⊗ t_{n-i}^{2^i} has the term t_1 only for n = 1, so P^1 is the derivation v_0 ∂/∂v_1; its kernel is F_2[v_0, v_1^2, v_2, ...] and its image is v_0 times the kernel.
+Over E the resolution P⊗X_* of F_2 is an injective one too. A comodule map over the identity of F_2 to the minimal one, E⊗e_s with |e_s| = s, is given by functionals of degree s on P⊗X_s. The degrees of X_s are ≥ s, and h_1^s is the only
+generator of degree s. So the functional is zero but on 1⊗h_1^s, and there it is 1, because h_1^s is not zero in H^s(E; F_2). A primitive Σ c_x x therefore goes to c e_s. This proves the first two claims.
+In h_1^{-1} E_2 the d_2 is linear over F_2[h_1^{±1}, v_1^2, v_2], and all its values are in the ideal (v_2^2, v_3^2, ...). It is the Koszul differential of a regular sequence, so a cycle is, up to a boundary, in F_2[h_1^{±1}, v_1^2, v_2, v_3^2, v_4^2, ...]; there v_n^2 = h_1^{-1} d_2 v_{n+1} for n ≥ 2 makes every
+monomial with a v_n^2 a boundary. What is left are the terms v_1^{2i} v_2^e, e ≤ 1, and no boundary changes these. ∎
+
+In each degree there is at most one monomial v_1^{2i} v_2^e h_1^s, so the image is a number 0 or 1. Checks on the run for the cofibres (s ≤ 41, through stem 116): all exponents of v_1 in the coefficients c are even; the value is the same on z and
+h_1 z (31,444 cases, 1,866 of them not 0); and it agrees with a computation without cocycles (`scripts/test_h1_local.py`): multiply by h_1 until stem < 5s - 10, where E_3 is its localization (loc. cit., Corollary 4.4), and see whether the
+product is a target of d_2 (16,147 classes, 1,729 of them with the value 1; for 3,166 more the product leaves the tables). That known targets and products with h_2, h_3 have the value 0 says nothing: none lies in a degree with such a monomial.
+
+*When all d_r vanish.* A run gives d_r for r ≤ R. `scripts/cmot_basis.py` proves d_r(x) = 0 for all r from this in three ways. In each of them only the classes with the value 0 in h_1^{-1} E_3 have to be looked at as targets:
+d_r(x) = y has the value 0, and so has every v that represents y on E_{R+1}, R ≥ 2, because v is defined up to targets of d_q with q < r. In rule 3 it is therefore enough that a is injective on the classes with the value 0.
 
 1. If in all degrees in which d_r(x), r > R, could lie nothing is left on E_{R+1}, there is nothing to hit.
    Only finitely many r have to be looked at: **for t > 0, E_2 is zero in filtrations above t, and t = w ≤ n.** Indeed a class v_0^a z_f of section 6 has power k < |e| for some e = q^J y, y in X_{s-1}.
