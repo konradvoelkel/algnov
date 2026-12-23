@@ -230,6 +230,7 @@ pub fn groups(stem: usize, max_s: usize, precision: u32) -> Vec<Group> {
     let monos = Monomials::new(max);
     let (q_in_l, l_in_q) = hazewinkel(&monos);
     let modi = ModI::new(&monos, max_s + 1);
+    let names = Names::new(&monos, &modi);
     let context = Context::new(&monos, &modi, &q_in_l, &l_in_q, precision);
     let (mut out, mut last, mut previous) = (vec![], vec![], None);
     // Which basis elements of C_{s-1} are not pivots of cocycles.
@@ -237,7 +238,7 @@ pub fn groups(stem: usize, max_s: usize, precision: u32) -> Vec<Group> {
     for s in 1..=max_s + 1 {
         let d = context.lift(s, previous.as_ref(), &mut Timings::default());
         let lifted = start.elapsed().as_secs_f64();
-        let new = context.groups(s, &d, stem, &mut last, &mut free);
+        let new = context.groups(s, &d, stem, &mut last, &mut free, &names);
         out.extend(std::mem::replace(&mut last, new));
         eprintln!(
             "s {s}: lifted at {lifted:.1} s, groups at {:.1} s, {}",

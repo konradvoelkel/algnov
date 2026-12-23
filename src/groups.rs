@@ -5,6 +5,7 @@ use rayon::prelude::*;
 use crate::{
     lift::{Context, Table},
     matrix::{Int, mask},
+    names::{Names, ones},
 };
 
 /// A cocycle in the basis v^J x, right modulo I^adic and so modulo 2^bits, whose class has order 2^exponent.
@@ -39,6 +40,9 @@ pub struct Group {
     /// Classes (power k of I, coordinates) such that F^k is spanned by the 2^{k-j} x for (j, x) in the list, j <= k,
     /// and the (j, x) with j > k.
     pub filtered: Vec<(usize, Vec<Int>)>,
+    /// For each of these its leading form in E_2. If that is zero or a target of a differential, the class has a
+    /// higher filtration than k, and others in the list say which.
+    pub detected: Vec<String>,
     /// For each factor the images of the generators in the coordinates of the target; none if out of range.
     pub products: Vec<Option<Vec<Vec<Int>>>>,
     generators: Vec<Cocycle>,
@@ -137,7 +141,7 @@ impl Cocycles {
     }
 
     /// A basis of the cocycles whose leading forms are independent over F_2[v_0]: see [`Group::filtered`].
-    fn filtered(&self) -> Vec<(usize, Vec<Int>)> {
+    fn filtered(&self) -> Vec<(usize, Vec<Int>, Vec<usize>)> {
         let generators: Vec<usize> = (0..self.basis.len()).filter(|&i| self.basis[i].exponent > 0).collect();
         let words = self.phi.len().div_ceil(64);
         // The coefficient of v^K is right modulo 2^{adic - |K|}, so a power of I below adic is certain.
@@ -206,8 +210,9 @@ impl Cocycles {
         let order = |x: Vec<Int>| -> Vec<Int> {
             x.into_iter().zip(&generators).map(|(x, &g)| x & mask(self.basis[g].exponent)).collect()
         };
-        let mut out: Vec<_> = done.into_iter().map(|(_, k, _, _, x, _)| (k, order(x))).collect();
-        out.retain(|(_, x)| x.iter().any(|&x| x != 0));
+        let mut out: Vec<_> =
+            done.into_iter().map(|(_, k, form, _, x, _)| (k, order(x), ones(&form).collect())).collect();
+        out.retain(|(_, x, _)| x.iter().any(|&x| x != 0));
         out.sort();
         out
     }
@@ -223,6 +228,7 @@ impl Context<'_> {
         stem: usize,
         before: &mut [Group],
         free: &mut [Vec<bool>],
+        names: &Names,
     ) -> Vec<Group> {
         let (generators, chains) = (&self.modi.generators, &self.modi.chains);
         let degrees: Vec<usize> = (1..d.len()).collect(); // the later steps need the pivots of all
@@ -285,12 +291,26 @@ impl Context<'_> {
                     }
                 }
                 let wanted = (s..=stem + s).contains(&(2 * t));
-                let filtered = if wanted { cocycles.filtered() } else { vec![] };
+                let found = if wanted { cocycles.filtered() } else { vec![] };
+                let class = |(k, _, form): &(usize, _, Vec<usize>)| {
+                    let sum = names.class(s, t, *k, form.iter().copied());
+                    names.sum(s, t, &sum)
+                };
+                let detected = found.iter().map(class).collect();
+                let filtered = found.into_iter().map(|(k, x, _)| (k, x)).collect();
                 let generators: Vec<Cocycle> =
                     cocycles.basis.into_iter().filter(|y| wanted && y.exponent > 0).collect();
                 let exponents = generators.iter().map(|y| y.exponent).collect();
                 (
-                    Group { s, t, exponents, filtered, products: vec![None; FACTORS.len()], generators },
+                    Group {
+                        s,
+                        t,
+                        exponents,
+                        filtered,
+                        detected,
+                        products: vec![None; FACTORS.len()],
+                        generators,
+                    },
                     images,
                     free,
                 )
@@ -322,17 +342,18 @@ impl Group {
         let products: Vec<String> =
             self.products.iter().map(|p| p.as_ref().map_or("?".into(), |p| list(p))).collect();
         format!(
-            "{},{},{},{exponents},{},{}",
+            "{},{},{},{exponents},{},{},{}",
             2 * self.t - self.s,
             self.s,
             self.t,
             filtered.join(";"),
-            products.join(",")
+            products.join(","),
+            self.detected.join(";")
         )
     }
 
     pub fn header() -> String {
         let names: Vec<&str> = FACTORS.iter().map(|f| f.0).collect();
-        format!("stem,s,weight,exponents,filtered,{}", names.join(","))
+        format!("stem,s,weight,exponents,filtered,{},detected", names.join(","))
     }
 }

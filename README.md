@@ -111,6 +111,8 @@ cargo build --release --features bits64 && target/release/algnov groups 60 24 52
 writes the groups Ext over BP_\*BP themselves, that is the homotopy groups of the cofibre of τ, with the multiplications by 2, η, ν and σ, hidden extensions included
 ([`NOTE.md`](NOTE.md), section 10). The run checks that its precision determines the groups and stops if not. This one takes about 12 seconds.
 A line has the exponents e of the cyclic groups Z/2^e, elements that span the filtration (`f:coordinates`), and the images of the generators; `?` is out of range.
+The last column, `detected`, has the leading forms of those elements in the names of the table of differentials (`0` if the form is zero on E₂).
+`scripts/groups_basis.py` translates it to the basis of `cmot`, with the same inputs as `scripts/cmot_basis.py`.
 
 Checked by `scripts/check_groups.py` in the stems 1 to 60 with s ≤ 24, 2026-12-23: the filtration quotients agree with the table of the spectral sequence in all 800 degrees. Against the published E∞ page of
 Isaksen, Wang and Xu with its hidden extensions: 564 of 565 groups have the same type, and all compared images of η and ν have the same order.
