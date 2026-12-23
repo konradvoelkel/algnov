@@ -15,6 +15,8 @@ something that is not known, never zero.** Writes for the stems up to LAST
   OUT/degrees.csv         stem, filtration, weight, dimension, translated, differentials
       every degree in which E_2 is not zero, the dimension of the part in which the two bases are compared, and
       `complete`, `partial` (rows with a `?`), `h1` (complete, by linearity over h_1) or `outside` (nothing is known).
+  OUT/products.csv        stem, filtration, weight, class, h0, h1, h2, h3
+      h_i times each class modulo tau, from TABLE.txt; `?` where that table ends.
 
   OUT/about.txt           the program with its commit, the range and the checksums of what was read
 
@@ -87,6 +89,16 @@ def read_cmot(path):
                 if tau == 0:
                     h[i, s - 1, t - 2**i, j].add(k)
     return at, h
+
+
+def write_products(out, at, h, last):
+    end = max(n + f for n, f, _ in at)
+    with open(f"{out}/products.csv", "w") as file:
+        file.write("stem,filtration,weight,class,h0,h1,h2,h3\n")
+        for key in sorted(k for k in at if k[0] <= last):
+            for k in at[key]:
+                images = (text(times(h, i, key, [k])) if sum(up(key, i)[:2]) <= end else "?" for i in range(4))
+                file.write(",".join(map(str, (*key, k, *images))) + "\n")
 
 
 def weight_of(i):
@@ -353,6 +365,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     inputs = [f"{folder}/towers.csv", f"{folder}/differentials.csv", table, values]
     about(out, last, max_s, pages, inputs + [known] * bool(known))
+    write_products(out, at, h, last)
     count = Counter()
     with (
         open(f"{out}/differentials.csv", "w") as d,
