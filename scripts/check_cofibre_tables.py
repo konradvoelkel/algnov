@@ -40,6 +40,8 @@ def pages(folder):
 
 def apply(f, x):
     """The sum of f over x, None if a value is missing or not known."""
+    if x is None:
+        return None
     out = set()
     for k in x:
         y = f(k)
@@ -62,7 +64,8 @@ def natural(count, name, source, target, move, f, last):
             fx = apply(lambda k: f(key, k), x)
             end = key[0] - 1, key[1] + page, key[2]
             fy = apply(lambda k: f(end, k), y) if page else set()
-            if fx is None or fy is None or None in (x, y):
+            unknown = fx and any(r[1] is None or r[2] is None for r in target[to])
+            if fx is None or fy is None or None in (x, y) or unknown or None in [z for _, z in hit[to[0] - 1, to[1] + page, to[2]]]:
                 count[name + ": outside"] += 1
                 continue
             parts = [target[to][j] for j in solve([r[1] for r in target[to]], fx)] if fx else []
@@ -118,14 +121,17 @@ def check(out, name, at, h, sphere, last):
         # 2.
         images = [j[key, k] for k in at.get(key, ()) if (key, k) in j]
         assert len(images) == len(at.get(key, ())), key
+        tops = [p[key, c] for c in numbers[key]]
+        assert len(tops) == coker + ker
+        if None in images + tops:
+            count["2. degrees with an unknown name"] += 1
+            continue
+        count["2. degrees where the maps are exact"] += 1
         assert rank(images) == coker
         for k in at.get(under, ()):
             assert not apply(lambda g: j[key, g], times_s(i, under, k)), (name, key)
         for x in images:
             assert not apply(lambda c: p[key, c], x), (name, key)
-        size = coker + ker
-        tops = [p[key, c] for c in numbers[key]]
-        assert len(tops) == size
         assert rank(tops) == ker
         for x in tops:
             assert not apply(lambda k: h.get((i, there[1], there[0] + there[1], k), set()), x), (name, key)
@@ -134,6 +140,9 @@ def check(out, name, at, h, sphere, last):
     # 3.
     def linear(label, maps, first, second, move):
         for (key, k), y in maps.items():
+            if y is None:
+                count[label + ": outside"] += 4
+                continue
             for n in range(4):
                 product, right = first(n, key, k), apply(lambda c: second(n, move(key), c), y)
                 left = None if product is None else apply(lambda c: maps.get((up(key, n), c)), product)
@@ -151,7 +160,9 @@ def check(out, name, at, h, sphere, last):
     # 4., 5. and 6.
     rows, theirs = pages(f"{out}/{name}"), pages(sphere)
     for key, here in rows.items():
-        assert rank([x for _, x, *_ in here]) == len(here), key
+        if all(x is not None for _, x, *_ in here):
+            count["6. degrees where these are a basis"] += 1
+            assert rank([x for _, x, *_ in here]) == len(here), key
     count["6. classes proved permanent"] = sum(r["zero_through"] == "all" for _, r in read(f"{out}/{name}/permanent.csv"))
     count["6. classes with d_r = 0 for r <= R only"] = sum(r["zero_through"] != "all" for _, r in read(f"{out}/{name}/permanent.csv"))
     theirs = defaultdict(list, {k: v for k, v in theirs.items() if k[0] <= last})

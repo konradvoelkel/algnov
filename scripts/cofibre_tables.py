@@ -19,6 +19,8 @@ The index counts first the classes from the bottom cell, then lifts of classes f
 
 permanent.csv uses the rules of cmot_basis.py for modules, and that the image of a permanent class from the bottom cell is
 permanent. Classes with s > MAX_S + 1 are h_1 times those before; the program checks that this is right in all degrees.
+Close to the last stems the named classes of the program may have no translation to the basis of `cmot`. Then the name and the images
+are `?`, but the dimensions, the products and the differentials between the numbered classes are known.
 The towers over the unit of a cell (weight 0 on that cell), which do not end, are listed up to filtration 40."""
 
 import csv
@@ -102,28 +104,31 @@ class Complex:
                 for x, y in pairs:
                     image.add(x, y)
                 for g in sphere_at[key]:
-                    assert back[{g}] is not None, ("a class without a translation", key)
-                    self.j[key, g] = image[back[{g}]]
+                    x = back[{g}]
+                    # Not known where the named classes have no translation.
+                    self.j[key, g] = None if x is None else image[x]
         for key, rows in raw.items():
             if not in_range(key):
                 continue
             assert [int(r["index"]) for r in rows] == list(range(len(rows)))
             bottom, basis = Span(), []
             for g in sphere_at.get(key, ()):
-                if bottom[self.j[key, g]] is None:
-                    bottom.add(self.j[key, g], ())
-                    basis.append(("bottom", frozenset([g]), self.j[key, g]))
+                x = self.j[key, g]
+                if x is not None and bottom[x] is None:
+                    bottom.add(x, ())
+                    basis.append(("bottom", frozenset([g]), x))
+            for x in complement([x for _, _, x in basis], [x for _, x in images[key]]):
+                basis.append(("bottom", None, x))
             below = key[0] - self.dn, key[1], key[2] - self.dw
-            top = Span()
-            for k, r in enumerate(rows):
-                x = total(r["top"])
-                y = names[below][x] if x else frozenset()
-                assert y is not None, ("a class without a translation", below)
+            top, ends = Span(), [total(r["top"]) for r in rows]
+            ends_here = [names[below][x] if x else frozenset() for x in ends]
+            translated = None not in ends_here
+            for k, y in enumerate(ends_here if translated else ends):
                 if y and top[y] is None:
-                    # The reduced form, so that the names do not depend on the order.
                     top.add(y, {k})
-            tops = reduced_basis(x for x, _ in top.rows.values())
-            basis += [("top", frozenset(x), top[x]) for x in tops]
+            # The reduced form, so that the names do not depend on the order.
+            for x in reduced_basis(x for x, _ in top.rows.values()):
+                basis.append(("top", frozenset(x) if translated else names[below][x], top[x]))
             assert len(basis) == len(rows), ("bottom and top cell together", key)
             new = translate[key] = Span()
             assert len(basis) < STEP
@@ -200,6 +205,18 @@ class Complex:
         """For s > max_s + 1 let the basis be h_1 times the one before."""
         s0 = max_s + 1
         start = [k for k in self.at if 2 * k[2] - k[0] == s0]
+        # For the cofibre of 2 the top cell is there in the filtration s0 + 1 of the sphere, where the names stop. Go on by h_1.
+        for key in start:
+            unknown, below = [k for k in self.at[key] if self.name[key, k][1] is None], up(key, 1, -1)
+            if unknown and below in self.at:
+                back = inverse(({k}, times(self.h, 1, below, [k])) for k in self.at[below])
+                for k in unknown:
+                    y = back[{k}]
+                    x = None if y is None else add_up(self.p[below, c] for c in y)
+                    if self.name[key, k][0] == "top" and x is not None:
+                        there = below[0] - self.dn, below[1], below[2] - self.dw
+                        self.p[key, k] = frozenset(times(self.sphere_h, 1, there, x))
+                        self.name[key, k] = "top", self.p[key, k]
         chain = []
         for key in start:
             while key[0] < self.last:
@@ -208,6 +225,7 @@ class Complex:
                 for k in self.at[key]:
                     self.h[1, below[1], below[0] + below[1], k - STEP] = {k}
                     cell, x = self.name[below, k - STEP]
+                    assert x is not None, ("a class without a translation", below)
                     self.name[key, k] = cell, times(self.sphere_h, 1, self.cell(below, k - STEP), x)
                     self.p[key, k] = self.name[key, k][1] if self.name[key, k][0] == "top" else frozenset()
                 chain.append(key)
@@ -300,6 +318,7 @@ def write(m, out, sphere, last, pages, max_s, inputs):
             count[f"d_{page}"] += 1
         zero = [x for page, x, _ in here if page == 0]
         first = reduced_basis(y for _, y in proved[key].rows.values())
+        count["classes without a name"] += sum(m.name[key, k][1] is None for k in m.at[key])
         for x, through in [(x, "all") for x in first] + [(x, pages) for x in complement(first, zero)]:
             line("permanent", key, text(x), through)
             count[f"d_r = 0, proved for r <= {through}"] += 1
