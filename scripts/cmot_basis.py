@@ -201,12 +201,8 @@ def permanent(rows, targets, at, h, last, pages, known):
             return True
         return False
 
-    if known:
-        with open(known) as f:
-            for r in csv.DictReader(f):
-                if r["zero_through"] == "all" and r["class"] != "?":
-                    key = int(r["stem"]), int(r["filtration"]), int(r["weight"])
-                    learn(key, frozenset(map(int, r["class"].split("+"))))
+    for key, x in known:
+        learn(key, x)
     cycles = {}
     for key, here in rows.items():
         zero = [x for page, x, _ in here if page == 0]
@@ -286,6 +282,14 @@ def permanent(rows, targets, at, h, last, pages, known):
     return proved
 
 
+def read_permanent(path):
+    """The classes in a permanent.csv on which all d_r vanish."""
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            if r["zero_through"] == "all" and r["class"] != "?":
+                yield (int(r["stem"]), int(r["filtration"]), int(r["weight"])), frozenset(map(int, r["class"].split("+")))
+
+
 def complement(first, sums):
     """Those of the sums that are needed to span the same together with the first ones."""
     span, out = Span(), []
@@ -299,12 +303,12 @@ def complement(first, sums):
     return out
 
 
-def about(out, last, max_s, pages, inputs):
+def about(out, last, max_s, pages, inputs, script="cmot_basis.py"):
     here = os.path.dirname(os.path.abspath(__file__))
     git = ["git", "-C", here, "describe", "--always", "--dirty"]
     commit = subprocess.run(git, capture_output=True, text=True).stdout.strip() or "unknown"
     with open(f"{out}/about.txt", "w") as f:
-        f.write(f"algnov, scripts/cmot_basis.py, commit {commit}\n")
+        f.write(f"algnov, scripts/{script}, commit {commit}\n")
         f.write(f"stems <= {last}, Adams-Novikov filtration s = 2*weight - stem <= {max_s}, differentials d_r with r <= {pages}\n")
         for path in inputs:
             with open(path, "rb") as g:
@@ -344,7 +348,7 @@ def main():
         for page, _, target in here:
             if page:
                 targets[n - 1, f + page, w].append((page, target))
-    proved = permanent(rows, targets, at, h, last, pages, known)
+    proved = permanent(rows, targets, at, h, last, pages, read_permanent(known) if known else ())
 
     os.makedirs(out, exist_ok=True)
     inputs = [f"{folder}/towers.csv", f"{folder}/differentials.csv", table, values]

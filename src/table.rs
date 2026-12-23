@@ -9,6 +9,7 @@ use std::{
 use rayon::prelude::*;
 
 use crate::{
+    cofibre::{Cofibre, KINDS},
     lift::{Context, Timings},
     matrix::Int,
     modi::ModI,
@@ -67,7 +68,7 @@ fn peak_memory() -> String {
 /// E_2 and all d_r with r <= `precision` in the stems up to `stem` and s <= `max_s`. Progress goes to
 /// standard error if `verbose`. With `state` the run is continued from this file if it exists, and
 /// saved there now and then. With `folder` the names, the products and the named differentials are
-/// written to files there.
+/// written to files there; with `cofibres` also those of the cofibres of 2, eta and nu, one folder for each.
 pub fn compute(
     stem: usize,
     max_s: usize,
@@ -75,6 +76,7 @@ pub fn compute(
     verbose: bool,
     state: Option<&Path>,
     folder: Option<&Path>,
+    cofibres: bool,
 ) -> std::io::Result<Vec<Row>> {
     assert!((1..Int::BITS).contains(&precision), "the precision must be 1 to {}", Int::BITS - 1);
     let start = Instant::now();
@@ -96,6 +98,15 @@ pub fn compute(
         eprintln!("names and products, {:.1} s, {}", start.elapsed().as_secs_f64(), peak_memory());
     }
     let mut named = vec![];
+    let mut cofibres: Vec<(&str, Cofibre)> = match &names {
+        Some(names) if cofibres => {
+            KINDS.par_iter().map(|&(name, kind)| (name, Cofibre::new(names, &modi, max, kind))).collect()
+        }
+        _ => vec![],
+    };
+    if verbose && !cofibres.is_empty() {
+        eprintln!("cofibres, {:.1} s, {}", start.elapsed().as_secs_f64(), peak_memory());
+    }
     let context = Context::new(&monos, &modi, &q_in_l, &l_in_q, precision);
 
     let mut cells = Cells::new();
@@ -161,6 +172,9 @@ pub fn compute(
             }
             free[t] = page.free;
         }
+        for (_, cofibre) in &mut cofibres {
+            cofibre.add(&context, s, &d, stem);
+        }
         if verbose {
             eprintln!(
                 "s {s}: {} generators, lift {lifted:.1} s (multiply {:.1}, convert {:.1}, solve {:.1}), pages {:.1} s, largest reduced target {rank}, total {:.1} s, {}",
@@ -180,7 +194,13 @@ pub fn compute(
         previous = Some(d);
     }
 
-    if let (Some(names), Some(folder)) = (names, folder) {
+    if let Some(folder) = folder {
+        cofibres.par_iter().try_for_each(|(name, cofibre)| {
+            std::fs::create_dir_all(folder.join(name))?;
+            cofibre.write(&folder.join(name), stem, max_s)
+        })?;
+    }
+    if let (Some(names), Some(folder)) = (&names, folder) {
         names.write(folder, stem, max_s)?;
         named.sort();
         let mut out = std::io::BufWriter::new(std::fs::File::create(folder.join("differentials.csv"))?);
@@ -232,7 +252,7 @@ mod tests {
     fn agrees_with_the_checked_table() {
         let (stem, max_s) = (44, 20);
         let mut out = vec![];
-        write(&compute(stem, max_s, 10, false, None, None).unwrap(), &mut out).unwrap();
+        write(&compute(stem, max_s, 10, false, None, None, false).unwrap(), &mut out).unwrap();
         let table = include_str!("../data/algnov-120.csv");
         let mut want: Vec<&str> = table
             .lines()
@@ -253,7 +273,7 @@ mod tests {
     /// Ext^{1,2t}(BP_*) is cyclic of order 2 for t odd, 4 for t = 2, and 2^{v(t)+2} for t >= 4 even.
     #[test]
     fn one_line() {
-        let rows = compute(40, 3, 10, false, None, None).unwrap();
+        let rows = compute(40, 3, 10, false, None, None, false).unwrap();
         for t in 1..=20usize {
             let alive =
                 |r: &Row| r.e2 - r.sources.values().sum::<usize>() - r.targets.values().sum::<usize>();
@@ -271,12 +291,40 @@ mod tests {
     #[test]
     fn continues() {
         let path = std::env::temp_dir().join(format!("algnov-test-{}", std::process::id()));
-        let first = compute(40, 12, 10, false, Some(&path), None).unwrap();
+        let first = compute(40, 12, 10, false, Some(&path), None, false).unwrap();
         // The file is from after the step 12 of 13.
-        assert_eq!(compute(40, 12, 10, false, Some(&path), None).unwrap(), first);
-        assert_eq!(compute(40, 12, 10, false, None, None).unwrap(), first);
-        assert!(compute(41, 12, 10, false, Some(&path), None).is_err());
+        assert_eq!(compute(40, 12, 10, false, Some(&path), None, false).unwrap(), first);
+        assert_eq!(compute(40, 12, 10, false, None, None, false).unwrap(), first);
+        assert!(compute(41, 12, 10, false, Some(&path), None, false).is_err());
         std::fs::remove_file(path).unwrap();
+    }
+
+    /// The cofibres of 2, eta and nu: the Euler characteristic of the long exact sequence, and some known values.
+    #[test]
+    fn cofibres() {
+        let folder = std::env::temp_dir().join(format!("algnov-cofibres-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        compute(30, 20, 10, false, None, Some(&folder), true).unwrap();
+        let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
+        let files: Vec<[String; 3]> = KINDS
+            .iter()
+            .map(|(name, _)| {
+                ["classes", "bottom", "differentials"].map(|file| read(&format!("{name}/{file}.csv")))
+            })
+            .collect();
+        std::fs::remove_dir_all(&folder).unwrap();
+        let [two, eta, nu] = &files[..] else { unreachable!() };
+        // The bottom cell kills h_0, h_1 and h_2.
+        assert!(two[1].contains("\n0,1,0,v0 [0-0],-\n"));
+        assert!(eta[1].contains("\n1,1,1,[1-0],-\n"));
+        assert!(nu[1].contains("\n3,1,2,[1-1],-\n"));
+        // v_1 on the cofibre of 2 lifts h_1; on the others the towers over the top cell start with 2 and 4.
+        assert!(two[0].contains("\n2,1,1,0,[1-0],"));
+        assert!(eta[0].contains("\n2,1,1,0,v0 [0-0],") && !eta[0].contains("\n2,0,1,"));
+        assert!(nu[0].contains("\n4,2,2,0,v0^2 [0-0],") && !nu[0].contains("\n4,1,2,0,v0 "));
+        // d_2(h_4) = h_0 h_3^2 is zero on the cofibre of 2, and stays on the others.
+        assert!(!two[2].contains("\n15,1,8,2,"));
+        assert!(eta[2].contains("\n15,1,8,2,0,0\n") && nu[2].contains("\n15,1,8,2,0,0\n"));
     }
 
     /// The named classes are as many as the table says, the names do not change the table, and some known
@@ -286,8 +334,8 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("algnov-names-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let (stem, max_s) = (44, 20);
-        let rows = compute(stem, max_s, 10, false, None, Some(&folder)).unwrap();
-        assert_eq!(rows, compute(stem, max_s, 10, false, None, None).unwrap());
+        let rows = compute(stem, max_s, 10, false, None, Some(&folder), false).unwrap();
+        assert_eq!(rows, compute(stem, max_s, 10, false, None, None, false).unwrap());
         let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
         let (towers, differentials) = (read("towers.csv"), read("differentials.csv"));
         std::fs::remove_dir_all(&folder).unwrap();

@@ -1,6 +1,7 @@
 //! The algebraic Novikov spectral sequence at the prime 2, with all differentials: see README.md.
 mod chain_map;
 mod chains;
+mod cofibre;
 mod coordinates;
 mod lift;
 mod matrix;
@@ -13,7 +14,7 @@ mod table;
 
 use std::{fs::File, io::BufWriter, path::Path, process::ExitCode};
 
-const USAGE: &str = "usage: algnov STEM MAX_S R [OUT.csv [STATE [FOLDER]]]
+const USAGE: &str = "usage: algnov STEM MAX_S R [OUT.csv [STATE [FOLDER [cofibres]]]]
        algnov chain-map RESOLUTION MAX OUT.csv
 
 E_2 and all differentials d_r with r <= R of the algebraic Novikov spectral sequence at 2 in the
@@ -22,6 +23,7 @@ built with the feature bits32 or bits64. STEM + MAX_S is at most 508.
 With STATE the run is saved in this file now and then, and continued from it if it exists.
 With FOLDER the names of the classes, their products with h_0, h_1, h_2, ... and the differentials
 between named classes go to files in this folder; then STATE must be -.
+With the word cofibres the same is done for the cofibres of 2, eta and nu, in the folders C2, Ceta and Cnu there.
 chain-map compares the classes with a resolution over the C-motivic Steenrod algebra, stored by cmot,
 up to stem + filtration MAX; see README.md.";
 
@@ -43,11 +45,16 @@ fn main() -> ExitCode {
         };
     }
     let numbers: Vec<usize> = args.iter().take(3).filter_map(|a| a.parse().ok()).collect();
-    let (&[stem, max_s, r], 3..=6) = (&numbers[..], args.len()) else {
+    let (&[stem, max_s, r], 3..=7) = (&numbers[..], args.len()) else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
     if r == 0 || r >= matrix::Int::BITS as usize || stem + max_s > 508 {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    }
+    let cofibres = args.get(6).is_some();
+    if args.get(6).is_some_and(|word| word != "cofibres") {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     }
@@ -64,7 +71,7 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let done = out.and_then(|mut out| {
-        table::write(&table::compute(stem, max_s, r as u32, true, state, folder)?, &mut *out)?;
+        table::write(&table::compute(stem, max_s, r as u32, true, state, folder, cofibres)?, &mut *out)?;
         // The state is of no more use.
         state.filter(|path| path.exists()).map_or(Ok(()), std::fs::remove_file)
     });

@@ -171,3 +171,44 @@ first lines of the script.
    in all degrees where y could lie, there is no such y.
 
 The steps are repeated until nothing changes. This is an argument of this note, read by no expert; `scripts/test_permanent.py` tests the implementation with known differentials hidden.
+
+## 9. The cofibres of 2, η and ν
+
+Let M be the cofibre of 2, η or ν. The program finds E_2 and the d_r of the C-motivic Adams spectral sequence of M/τ from the differentials of the sphere alone; no new
+resolution or lift is needed.
+
+*η and ν.* Let q = q_1 = v_1/2 and a = 1 for η, a = 2 for ν. η_R(q) - q = t_1 and η_R(q²) - q² = v_1 t_1 + t_1² lie in Γ, so N = A{1, q^a} is a comodule, an extension of A by A. Its classes
+[t_1] and [v_1 t_1 + t_1²], the coboundaries of v_1/2 and v_1²/4, generate Ext^1 in degree 1 and 2 (orders 2 and 4). Another generator is an odd multiple and gives an isomorphic
+comodule: multiply the top cell by a unit of Z_(2). So N is BP_*(M). Its Ext is the cohomology of W = V + q^a V in L⊗X, with V = A⊗X:
+
+    d(x + q^a y) = (dx + [d, q^a] y) + q^a dy.
+
+[d, q^a] preserves the powers of I (asserted). As d(2^k z) = 2^k d(z) holds here too, R bits give E_2 and all d_r with r ≤ R, as in section 3.
+
+*2.* 2A ∩ I^k = 2I^{k-1} for k ≥ 1. So the cofibre of 2: V → V, with I^{k-1} going to I^k, is V/2 with the images of the I^k as filtration: a complex over F_2 with basis v^J x and k = |J|. The coefficient of
+v^K in d(v^J x) is an integer divided by 2^{|K|-|J|}, so it is known modulo 2 for |K| - |J| < R; what lies beyond is dropped.
+
+*Names.* Section 6 applies to W mod I as to V, with two infinite towers: 1, and v_1^a over the unit of the top cell. The map from the bottom cell is the inclusion of V, that to the top cell takes y.
+For V/2 the graded complex keeps |J|; the map to the top cell is the connecting map, d of a lift divided by v_0. A chain map θ over h_n is defined on L⊗X, so it acts on W by the same formula with θ
+in place of d; no homotopy is needed.
+
+*Why this is the Adams spectral sequence of M/τ.* Gheorghe-Wang-Xu (arXiv:1809.09290v3) prove this for S/τ in their section 9. Their argument applies to M/τ; this is an argument of this note, read by no expert.
+Under their equivalence of categories (Theorem 4.13) M/τ corresponds to N = BP_*(M), because the attaching map corresponds to its class in Ext^0 or Ext^1. The proof of Proposition 9.2 does not use that the object is
+the sphere: a tower of complexes C_a over that of N is an Adams tower if (1) its quotients are sums of retracts of shifts of Γ/I, (2) the maps C_{a+1} → C_a are zero on RHom_A(-, F_2). Let C be their relative
+injective resolution of A, with C_a^s = I^{a-s} C^s.
+
+- η, ν: take C_a⊗N. C^s⊗N is relative injective, so (1) is their Lemma 9.5. N is the sum of two copies of A as an A-module, so (2) follows from their Proposition 9.8.
+- 2: take the images of C_a^s in C^s/2. The quotients are Γ⊗(I^k T/(I^{k+1} T + 2I^{k-1} T)) for C^s = Γ⊗T, T free over A, so (1) holds as in Lemma 9.5. For (2) split C over A as they do. On the summands with an identity the maps are
+  zero as there. For the summand A one needs that Ī^{a+1} → Ī^a, powers of Ī = (v_1, v_2, ...) in A/2, is zero on Tor^A(-, F_2). For an A/2-module Y this is Tor^{A/2}(Y, F_2)⊗E[x], |x| = 1, naturally in Y, because the Koszul
+  complex of (2, v_1, ...) becomes that of (v_1, ...) tensored with E[x], d x = 2 = 0. And Ī^{a+1} → Ī^a is zero on Tor^{A/2}(-, F_2) because Tor_i(Ī^a, F_2) lies in polynomial
+  degree a + i (the powers of the ideal of the variables have linear resolutions), and Tor_i(Ī^{a+1}, F_2) in degree a + 1 + i. This is their Lemma 9.9 for A/2.
+
+The tower of the complexes above is this one, computed with the minimal resolution; two such towers have the same spectral sequence from E_2 on.
+
+*When all d_r vanish.* M/τ is a module over S/τ, not a ring. The rules of section 8 hold with x in E_2 of M/τ and a in that of the sphere: d_r is linear over classes on which all d_r vanish. The bound for r holds: both
+cells satisfy f ≤ w (with weights counted from the cell) outside the infinite towers, and these are never targets. In addition the image of a permanent class of the bottom cell is permanent.
+
+*What S/τ knows already.* Let h be h_0, h_1 or h_2 and let e = τe' be a class of Ext over C with h e = 0. Choose a cochain B with dB = τ h e'. Then (B, e) is a lift of e to Ext(M), and modulo τ it is (B, 0): the image of a class y of S/τ from the
+bottom cell, where π(y) = h e'. So its differentials are images of those of y, as long as these are not zero there.
+
+*Lifts.* A class over the top cell is determined only up to classes of the bottom cell; the choice in the tables has no meaning.

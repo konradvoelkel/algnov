@@ -155,6 +155,15 @@ python3 scripts/cmot_maps.py table.txt maps.csv 112 224                  # both 
 python3 scripts/check_cmot_tables.py out maps.csv TABLES                 # TABLES: what cmot_tables of the sseq fork writes
 ```
 
+The cofibres of 2, η and ν modulo τ, with the maps from the bottom and to the top cell (NOTE.md, section 9). The first command needs one Adams–Novikov filtration more than the second,
+and `sphere` is what `cmot_basis.py` wrote for the same stems:
+
+```sh
+algnov 60 41 14 table.csv - names cofibres
+python3 scripts/cofibre_tables.py names table.txt values.csv sphere cofibres 60 40 14   # writes cofibres/C2, cofibres/Ceta, cofibres/Cnu
+python3 scripts/check_cofibre_tables.py cofibres table.txt sphere
+```
+
 A class is (stem, filtration, weight, index) with the index of the generator in `table.txt`; a sum is written `i+j`, zero as `-`, and `?` is something that is not known, as in the tables of `cmot_tables`. The files say up to
 what each source and target is determined, and `degrees.csv` lists every degree with E₂ ≠ 0, also those outside the range. The first lines of the script describe the columns.
 

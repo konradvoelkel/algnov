@@ -14,21 +14,21 @@ use crate::{
 };
 
 /// The terms (F, x) of the images of the generators of one C_{s+1} under a map to C_s.
-type Images = Vec<Vec<(Exp, usize)>>;
+pub type Images = Vec<Vec<(Exp, usize)>>;
 
 /// A matrix over F_2 by rows.
 #[derive(Clone, Default)]
-struct Bits {
-    words: usize,
-    rows: Vec<u64>,
+pub struct Bits {
+    pub words: usize,
+    pub rows: Vec<u64>,
 }
 
 impl Bits {
-    fn new(height: usize, width: usize) -> Self {
+    pub fn new(height: usize, width: usize) -> Self {
         let words = width.div_ceil(64);
         Self { words, rows: vec![0; height * words] }
     }
-    fn row(&self, i: usize) -> &[u64] {
+    pub fn row(&self, i: usize) -> &[u64] {
         &self.rows[i * self.words..][..self.words]
     }
 }
@@ -37,30 +37,78 @@ pub fn ones(v: &[u64]) -> impl Iterator<Item = usize> + '_ {
     v.iter().enumerate().flat_map(|(w, &x)| (0..64).filter(move |b| x >> b & 1 == 1).map(move |b| w * 64 + b))
 }
 
-fn last(v: &[u64]) -> Option<usize> {
+pub fn last(v: &[u64]) -> Option<usize> {
     v.iter().rposition(|&x| x != 0).map(|w| w * 64 + 63 - v[w].leading_zeros() as usize)
 }
 
 /// One V_s in one degree t. Its basis is numbered by phi first.
 #[derive(Default)]
-struct Level {
+pub struct Level {
     /// The number of factors of each basis element.
-    phi: Vec<usize>,
+    pub phi: Vec<usize>,
     /// The chain at each number, and the number of each chain.
-    order: Vec<u32>,
-    rank: Vec<u32>,
+    pub order: Vec<u32>,
+    pub rank: Vec<u32>,
     /// For each leading (that is, last) term of a cocycle: the row of the cocycle and the power of I from which
     /// on it is a boundary.
-    by_last: HashMap<usize, (usize, usize)>,
-    cocycles: Bits,
+    pub by_last: HashMap<usize, (usize, usize)>,
+    pub cocycles: Bits,
 }
 
 /// v_0^{a} times the tower with this leading term.
 pub type Combination = Vec<(usize, usize)>;
 
 impl Level {
+    /// The numbers of the basis elements from the number of factors of each chain.
+    pub fn sorted(phi: &[usize]) -> Self {
+        let mut order: Vec<u32> = (0..phi.len() as u32).collect();
+        order.sort_by_key(|&c| (phi[c as usize], c));
+        let mut rank = vec![0; phi.len()];
+        for (i, &c) in order.iter().enumerate() {
+            rank[c as usize] = i as u32;
+        }
+        Level { phi: order.iter().map(|&c| phi[c as usize]).collect(), order, rank, ..Default::default() }
+    }
+
+    /// The bits of a sum of chains.
+    pub fn bits(&self, chains: impl Iterator<Item = usize>) -> Vec<u64> {
+        let mut y = vec![0u64; self.phi.len().div_ceil(64)];
+        for c in chains {
+            let i = self.rank[c] as usize;
+            y[i / 64] ^= 1 << (i % 64);
+        }
+        y
+    }
+
+    /// The towers that are not zero in the power k of I, a basis of E_2 there.
+    pub fn alive(&self, k: usize) -> Vec<usize> {
+        self.towers().into_iter().filter(|f| self.phi[*f] <= k && k < self.by_last[f].1).collect()
+    }
+
+    /// The persistence reduction of d, from the level `from` to this one.
+    pub fn reduce_boundaries(&mut self, from: &Level, d: Bits) {
+        self.cocycles.words = d.words;
+        for (e, &death) in from.phi.iter().enumerate() {
+            // The leading term of a cocycle gives nothing new.
+            if from.by_last.contains_key(&e) {
+                continue;
+            }
+            let mut y = d.row(e).to_vec();
+            let f = loop {
+                let f = last(&y).expect("all other towers in degrees t > 0 are finite");
+                match self.by_last.get(&f) {
+                    Some(&(row, _)) => xor(&mut y, self.cocycles.row(row)),
+                    None => break f,
+                }
+            };
+            assert!(self.phi[f] <= death);
+            self.by_last.insert(f, (self.cocycles.rows.len() / d.words, death));
+            self.cocycles.rows.extend(y);
+        }
+    }
+
     /// Write a cocycle of F_k as a sum of v_0^a z, without boundaries of F_k.
-    fn reduce(&self, y: &mut [u64], k: usize) -> Combination {
+    pub fn reduce(&self, y: &mut [u64], k: usize) -> Combination {
         let mut out = vec![];
         while let Some(f) = last(y) {
             let &(row, death) = self.by_last.get(&f).expect("a cocycle");
@@ -74,7 +122,7 @@ impl Level {
     }
 
     /// The numbers of the leading terms of the towers of positive length.
-    fn towers(&self) -> Vec<usize> {
+    pub fn towers(&self) -> Vec<usize> {
         let mut out: Vec<usize> =
             self.by_last.iter().filter(|(f, (_, death))| self.phi[**f] < *death).map(|(&f, _)| f).collect();
         out.sort();
@@ -86,9 +134,11 @@ pub struct Names<'a> {
     monos: &'a Monomials,
     modi: &'a ModI,
     /// `levels[s][t]`.
-    levels: Vec<Vec<Level>>,
+    pub levels: Vec<Vec<Level>>,
     /// For h_1, h_2, ...: `products[n - 1][(s, t, f)]`, where missing means zero or out of range.
     products: Vec<HashMap<(usize, usize, usize), Combination>>,
+    /// The chain maps over h_1, h_2, ....
+    pub maps: Vec<Vec<Images>>,
 }
 
 /// The terms t^F (x) q^K of the coaction of q^J, where q_n -> sum q_i (x) t_{n-i}^{2^i}. Equal terms cancel.
@@ -160,7 +210,7 @@ impl<'a> Names<'a> {
         let max = monos.max;
         let count = (1..).take_while(|n| 1 << (n - 1) <= max).count();
         let maps: Vec<_> = (1..=count).into_par_iter().map(|n| chain_map(monos, modi, n)).collect();
-        let mut names = Self { monos, modi, levels: vec![], products: vec![HashMap::new(); count] };
+        let mut names = Self { monos, modi, levels: vec![], products: vec![HashMap::new(); count], maps };
         let mut levels: Vec<Level> = (0..=max).map(|t| names.level(0, t)).collect();
         levels[0].by_last.insert(0, (0, usize::MAX));
         levels[0].cocycles = Bits { words: 1, rows: vec![1] };
@@ -174,12 +224,13 @@ impl<'a> Names<'a> {
                 .map(|t| {
                     let mut level = names.level(s + 1, t);
                     let d = names.matrix(s, t, &d, 0, &level);
-                    names.reduce_boundaries(s, t, d, &mut level);
+                    level.reduce_boundaries(&names.levels[s][t], d);
                     level
                 })
                 .collect();
             names.levels.push(next.into_iter().rev().collect());
-            for (n, maps) in maps.iter().enumerate() {
+            let mut products = vec![];
+            for (n, maps) in names.maps.iter().enumerate() {
                 let shift = 1 << n;
                 let found: Vec<_> = (0..=max.saturating_sub(shift))
                     .into_par_iter()
@@ -202,7 +253,10 @@ impl<'a> Names<'a> {
                         towers.into_iter().map(multiply).collect::<Vec<_>>()
                     })
                     .collect();
-                names.products[n].extend(found);
+                products.push(found);
+            }
+            for (all, found) in names.products.iter_mut().zip(products) {
+                all.extend(found);
             }
         }
         names
@@ -210,17 +264,11 @@ impl<'a> Names<'a> {
 
     fn level(&self, s: usize, t: usize) -> Level {
         let phi = self.modi.chains[s].lengths(self.monos, &self.modi.generators[s], t);
-        let mut order: Vec<u32> = (0..phi.len() as u32).collect();
-        order.sort_by_key(|&c| (phi[c as usize], c));
-        let mut rank = vec![0; phi.len()];
-        for (i, &c) in order.iter().enumerate() {
-            rank[c as usize] = i as u32;
-        }
-        Level { phi: order.iter().map(|&c| phi[c as usize]).collect(), order, rank, ..Default::default() }
+        Level::sorted(&phi)
     }
 
     /// The map V_s -> V_{s+1} from degree t to t + shift that is dual to a map C_{s+1} -> C_s.
-    fn matrix(&self, s: usize, t: usize, images: &Images, shift: usize, to: &Level) -> Bits {
+    pub fn matrix(&self, s: usize, t: usize, images: &Images, shift: usize, to: &Level) -> Bits {
         let (chains, monos) = (&self.modi.chains, self.monos);
         let from = self.level(s, t);
         // For each generator x of C_s and each F: the generators whose image has the term (F, x).
@@ -252,44 +300,16 @@ impl<'a> Names<'a> {
         out
     }
 
-    /// The persistence reduction of d: V_s -> V_{s+1}.
-    fn reduce_boundaries(&self, s: usize, t: usize, d: Bits, level: &mut Level) {
-        let from = &self.levels[s][t];
-        level.cocycles.words = d.words;
-        for (e, &death) in from.phi.iter().enumerate() {
-            // The leading term of a cocycle gives nothing new.
-            if from.by_last.contains_key(&e) {
-                continue;
-            }
-            let mut y = d.row(e).to_vec();
-            let f = loop {
-                let f = last(&y).expect("all towers in degrees t > 0 are finite");
-                match level.by_last.get(&f) {
-                    Some(&(row, _)) => xor(&mut y, level.cocycles.row(row)),
-                    None => break f,
-                }
-            };
-            assert!(level.phi[f] <= death);
-            level.by_last.insert(f, (level.cocycles.rows.len() / d.words, death));
-            level.cocycles.rows.extend(y);
-        }
-    }
-
     /// The class of a cocycle in F_k that is given by its chains.
     pub fn class(&self, s: usize, t: usize, k: usize, chains: impl Iterator<Item = usize>) -> Combination {
         let level = &self.levels[s][t];
-        let mut y = vec![0u64; level.phi.len().div_ceil(64)];
-        for c in chains {
-            let i = level.rank[c] as usize;
-            y[i / 64] ^= 1 << (i % 64);
-        }
-        level.reduce(&mut y, k)
+        level.reduce(&mut level.bits(chains), k)
     }
 
     /// The basis of E_2 in one degree: each name, and the chains of its cocycle.
     pub fn classes(&self, s: usize, t: usize, k: usize) -> Vec<(String, Vec<usize>)> {
         let level = &self.levels[s][t];
-        let alive = level.towers().into_iter().filter(|f| level.phi[*f] <= k && k < level.by_last[f].1);
+        let alive = level.alive(k).into_iter();
         alive
             .map(|f| {
                 let cocycle = level.cocycles.row(level.by_last[&f].0);
@@ -300,7 +320,7 @@ impl<'a> Names<'a> {
     }
 
     /// The basis element with number f, times v_0^a.
-    fn term(&self, s: usize, t: usize, a: usize, f: usize) -> String {
+    pub fn term(&self, s: usize, t: usize, a: usize, f: usize) -> String {
         let c = self.levels[s][t].order[f] as usize;
         let e = self.modi.chains[s].exponent(self.monos, &self.modi.generators[s], c, t);
         let mut out = String::new();

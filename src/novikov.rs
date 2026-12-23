@@ -104,7 +104,110 @@ impl Context<'_> {
 
     /// Cancel all pairs with d(e) = unit f + ... and phi(e) = phi(f).
     pub fn page(&self, s: usize, t: usize, d: &Table, keep: &[bool], track: bool) -> Page {
-        let (rows, columns, mut m) = self.matrix(s, t, d, keep);
+        self.cancel(self.matrix(s, t, d, keep), keep, track)
+    }
+
+    /// The same for the cofibre of eta (a = 1) or nu (a = 2): the complex V + q_1^a V with
+    /// d(x + q_1^a y) = dx + [d, q_1^a] y + q_1^a dy, in degree t the sum of V_t and V_{t-a}. See NOTE.md, section 9.
+    pub fn cone_page(&self, s: usize, t: usize, a: usize, d: &Table, keep: &[bool]) -> Page {
+        self.cancel(self.cone(s, t, a, d, keep), keep, true)
+    }
+
+    fn cone(
+        &self,
+        s: usize,
+        t: usize,
+        a: usize,
+        d: &Table,
+        keep: &[bool],
+    ) -> (Vec<usize>, Vec<usize>, Vec<Int>) {
+        let all = |t: usize| vec![true; self.modi.chains[s - 1].count[t]];
+        let low = self.matrix(s, t, d, &all(t));
+        if t < a {
+            return low;
+        }
+        let ((phi, columns, low), (top_phi, top_columns, high)) =
+            (low, self.matrix(s, t - a, d, &all(t - a)));
+        let (h, w, w1) = (phi.len(), columns.len(), top_columns.len());
+        let width = w + w1;
+        let bits = mask(self.precision);
+        let mut m = vec![];
+        for i in (0..keep.len()).filter(|&i| keep[i]) {
+            let start = m.len();
+            m.resize(start + width, 0 as Int);
+            let row = &mut m[start..];
+            let Some(i) = i.checked_sub(h) else {
+                row[..w].copy_from_slice(&low[i * w..][..w]);
+                continue;
+            };
+            // Multiplication by q_1 does not change the number of a chain.
+            let own = &high[i * w1..][..w1];
+            row[w..].copy_from_slice(own);
+            row[..w].copy_from_slice(&low[i * w..][..w]);
+            for (o, &x) in row.iter_mut().zip(own) {
+                *o = o.wrapping_sub(x) & bits;
+            }
+            for (&o, &p) in row.iter().zip(&columns) {
+                let least = p.saturating_sub(top_phi[i]) as u32;
+                assert!(
+                    o == 0 || o.trailing_zeros() >= least,
+                    "the attaching map does not preserve BP_* and I"
+                );
+            }
+        }
+        let phi = [phi, top_phi].concat();
+        ((0..phi.len()).filter(|&i| keep[i]).map(|i| phi[i]).collect(), [columns, top_columns].concat(), m)
+    }
+
+    /// All differentials with r <= R for the cofibre of 2, that is of V/2, where v^J x has filtration |J|. The leading
+    /// parts of the sources and targets are lists of chains.
+    pub fn mod_two(&self, s: usize, t: usize, d: &Table) -> Vec<Differential> {
+        let (rows, columns, m) = self.matrix(s, t, d, &vec![true; self.modi.chains[s - 1].count[t]]);
+        let (width, r_max) = (columns.len(), self.precision as usize);
+        let mut order: Vec<usize> = (0..width).collect();
+        order.sort_by_key(|&j| (columns[j], j));
+        // In the opposite order, so that the leading term of a target is a source of nothing.
+        let mut from: Vec<usize> = (0..rows.len()).collect();
+        from.sort_by_key(|&i| std::cmp::Reverse((rows[i], i)));
+        let mut table: HashMap<usize, (usize, Vec<u64>, Vec<u64>)> = HashMap::new();
+        let mut out = vec![];
+        for i in from {
+            let k = rows[i];
+            let mut y = vec![0u64; width.div_ceil(64)];
+            for (b, &j) in order.iter().enumerate() {
+                let q = columns[j];
+                // The coefficient of v^K; it is known for |K| < |J| + R.
+                if (k..k + r_max).contains(&q) && m[i * width + j] >> (q - k) & 1 == 1 {
+                    y[b / 64] |= 1 << (b % 64);
+                }
+            }
+            let mut source = vec![0u64; rows.len().div_ceil(64)];
+            source[i / 64] = 1 << (i % 64);
+            loop {
+                let first = y.iter().position(|&x| x != 0).map(|w| w * 64 + y[w].trailing_zeros() as usize);
+                let Some(b) = first.filter(|&b| columns[order[b]] < k + r_max) else {
+                    out.push(Differential { k, r: 0, ends: Some((ones(&source), vec![])) });
+                    break;
+                };
+                if let Some((from, z, z_source)) = table.get(&b) {
+                    xor(&mut y, z);
+                    if *from == k {
+                        xor(&mut source, z_source);
+                    }
+                    continue;
+                }
+                let q = columns[order[b]];
+                let target = ones(&y).into_iter().map(|b| order[b]).filter(|&j| columns[j] == q).collect();
+                out.push(Differential { k, r: q - k + 1, ends: Some((ones(&source), target)) });
+                table.insert(b, (k, y, source));
+                break;
+            }
+        }
+        out
+    }
+
+    fn cancel(&self, matrix: (Vec<usize>, Vec<usize>, Vec<Int>), keep: &[bool], track: bool) -> Page {
+        let (rows, columns, mut m) = matrix;
         let mut tracks: Option<Vec<Vec<u64>>> = track.then(|| {
             let unit = |i: usize| {
                 let mut v = vec![0; keep.len().div_ceil(64)];
@@ -118,7 +221,8 @@ impl Context<'_> {
         let mut free = vec![true; width];
         let mut row_left = vec![true; height];
         // The columns of each phi are not contiguous.
-        let mut by_phi: Vec<Vec<usize>> = vec![vec![]; t + 1];
+        let mut by_phi: Vec<Vec<usize>> =
+            vec![vec![]; rows.iter().chain(&columns).max().map_or(0, |p| p + 1)];
         for (c, &p) in columns.iter().enumerate() {
             by_phi[p].push(c);
         }
