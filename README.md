@@ -141,6 +141,9 @@ python3 scripts/exact_map.py names table.txt motivic-c-large.csv.gz values.csv
 python3 scripts/sphere_map.py names motivic-c-large.csv.gz 120 40 exact
 ```
 
+With a file of lines `stem,filtration,weight` as last argument, `chain-map` compares only these degrees and computes only the generators that they depend on. Where few degrees are missing this is
+much faster: the 54 degrees in the stems 109 to 115 with stem + filtration from 160 to 176 that the products leave open take 46 seconds and 2.2 GB (10,680 of 69,109 generators).
+
 The second command writes the exact images `bottom-exact.csv` and `top-exact.csv`, the third carries them along the products to `bottom-cell-full.csv` and `top-cell-full.csv`.
 The file `res.bin` is too large to publish (16 GB to stem + filtration 232); `cmot` computes it again. `table.txt` is its text output.
 
@@ -191,7 +194,8 @@ Results through stem 112 (seconds, from the files of the runs above):
 - The rows for s ≥ 40 are h₁ times those before, h₁ being an isomorphism there. Test: from s = 33 on in the same way, the computed ranks up to s = 40 come out.
 - For 21,353 of 21,490 classes with d_r = 0 for r ≤ 14 the script proves d_r = 0 for all r, by degrees, products and h₁-division. Test: with the differentials longer than d₂, d₃, … hidden, the
   rules never prove it for a class that has one.
-- 15 degrees from stem 109 on have a `?`; `degrees.csv` lists them as `partial`.
+- 15 degrees from stem 109 on have a `?`; `degrees.csv` lists them as `partial`. With the images in these degrees from the chain map (see above) there is none left through stem 115; the 18,146 differentials known
+  before stay the same, and 31 are new.
 - The maps from and to the sphere agree with the 46,294 images found by the chain map, and to stem + filtration 100 with `cmot_tables`. There d₂(xy) = d₂(x) y also holds for its
   products by c₀, d₀ and the other factors y with d₂(y) = 0.
 

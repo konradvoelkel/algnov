@@ -17,7 +17,7 @@ use std::{fs::File, io::BufWriter, path::Path, process::ExitCode};
 
 const USAGE: &str = "usage: algnov STEM MAX_S R [OUT.csv [STATE [FOLDER [cofibres]]]]
        algnov groups STEM MAX_S R OUT.csv
-       algnov chain-map RESOLUTION MAX OUT.csv
+       algnov chain-map RESOLUTION MAX OUT.csv [DEGREES]
 
 E_2 and all differentials d_r with r <= R of the algebraic Novikov spectral sequence at 2 in the
 stems up to STEM and the Adams-Novikov filtrations s <= MAX_S. R is at most 15, or 31 or 63 when
@@ -29,18 +29,35 @@ With the word cofibres the same is done for the cofibres of 2, eta and nu, in th
 groups writes the groups Ext over BP_*BP themselves, with 2, eta, nu and sigma, in the stems 1 to STEM. It needs a
 large R: 63 and the feature bits64.
 chain-map compares the classes with a resolution over the C-motivic Steenrod algebra, stored by cmot,
-up to stem + filtration MAX; see README.md.";
+up to stem + filtration MAX; see README.md. DEGREES is a file with lines STEM,FILTRATION,WEIGHT: only these
+degrees are compared then, and only what they need is computed.";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [command, file, max, out] = &args[..]
+    if let [command, file, max, out, some @ ..] = &args[..]
+        && some.len() < 2
         && command == "chain-map"
         && let Ok(max) = max.parse::<usize>()
     {
+        let wanted = match some.first().map(|f| chain_map::degrees(Path::new(f))).transpose() {
+            Ok(wanted) => wanted,
+            Err(error) => {
+                eprintln!("algnov: {error}");
+                return ExitCode::FAILURE;
+            }
+        };
         let monos = mono::Monomials::new(max / 2);
         let modi = modi::ModI::new(&monos, max / 2 + 1);
         let names = names::Names::new(&monos, &modi);
-        return match chain_map::compare(&monos, &modi, &names, Path::new(file), max, Path::new(out)) {
+        return match chain_map::compare(
+            &monos,
+            &modi,
+            &names,
+            Path::new(file),
+            max,
+            Path::new(out),
+            wanted.as_ref(),
+        ) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {
                 eprintln!("algnov: {error}");

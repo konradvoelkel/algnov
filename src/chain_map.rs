@@ -76,7 +76,11 @@ fn read(path: &Path, max: usize) -> std::io::Result<Vec<Vec<Source>>> {
             }
             continue;
         }
-        assert!(degree != u32::MAX, "the file has records of an interrupted degree");
+        if degree == u32::MAX {
+            // `cmot` was started again here: what it wrote since the last complete degree is void.
+            pending.clear();
+            continue;
+        }
         let (now, later): (Vec<Raw>, Vec<Raw>) =
             pending.into_iter().partition(|x| x.1.degree <= degree as usize);
         pending = later;
@@ -362,6 +366,36 @@ fn products(monos: &Monomials, max: usize) -> Vec<Vec<Products>> {
 }
 
 /// Write, for each named class with stem + filtration <= `max`, the generators of the resolution in `file` on which it is not zero.
+/// The degrees (stem, filtration, weight) in a file with one of them per line.
+pub fn degrees(path: &Path) -> std::io::Result<HashSet<(usize, usize, usize)>> {
+    let bad = |line: &str| std::io::Error::other(format!("not STEM,F,WEIGHT: {line}"));
+    std::fs::read_to_string(path)?
+        .lines()
+        .map(|line| {
+            let x: Vec<usize> = line.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            if let [n, f, w] = x[..] { Ok((n, f, w)) } else { Err(bad(line)) }
+        })
+        .collect()
+}
+
+/// The generators in the wanted degrees, and those that their lifts need: the ones in the boundary of a needed one.
+fn needed(source: &[Vec<Source>], wanted: &HashSet<(usize, usize, usize)>) -> Vec<Vec<bool>> {
+    let mut need: Vec<Vec<bool>> = source
+        .iter()
+        .enumerate()
+        .map(|(f, list)| list.iter().map(|x| wanted.contains(&(x.degree - f, f, x.weight))).collect())
+        .collect();
+    for f in (1..source.len()).rev() {
+        for (g, x) in source[f].iter().enumerate() {
+            if need[f][g] {
+                x.blocks.iter().for_each(|(from, _)| need[f - 1][*from] = true);
+            }
+        }
+    }
+    need
+}
+
+/// If `wanted` is given, only the classes in these degrees are compared, and only what they need is computed.
 pub fn compare(
     monos: &Monomials,
     modi: &ModI,
@@ -369,6 +403,7 @@ pub fn compare(
     file: &Path,
     max: usize,
     out: &Path,
+    wanted: Option<&HashSet<(usize, usize, usize)>>,
 ) -> std::io::Result<()> {
     let start = Instant::now();
     let source = read(file, max)?;
@@ -380,6 +415,10 @@ pub fn compare(
         complex.left.iter().flatten().map(|x| x.terms.len()).sum::<usize>(),
         start.elapsed().as_secs_f64()
     );
+    let need = wanted.map(|wanted| needed(&source, wanted));
+    if let Some(need) = &need {
+        eprintln!("{} of them are needed", need.iter().flatten().filter(|x| **x).count());
+    }
     let mut known: Vec<Vec<(usize, Element)>> = source.iter().map(|_| vec![]).collect();
     let mut unit = vec![0; modi.chains[0].count[0].div_ceil(64)];
     unit[0] = 1;
@@ -393,7 +432,10 @@ pub fn compare(
         let found: Vec<Element> = work
             .par_iter()
             .with_max_len(1)
-            .map(|&(f, g)| complex.lift(f, &source[f][g], &known[f - 1]))
+            .map(|&(f, g)| match &need {
+                Some(need) if !need[f][g] => vec![],
+                _ => complex.lift(f, &source[f][g], &known[f - 1]),
+            })
             .collect();
         let size: usize = found.iter().flatten().map(|(_, c)| c.len()).sum();
         for ((f, g), element) in work.into_iter().zip(found) {
@@ -413,7 +455,10 @@ pub fn compare(
     let mut groups: BTreeMap<(usize, usize, usize), Vec<usize>> = BTreeMap::new();
     for (f, list) in source.iter().enumerate() {
         for (g, x) in list.iter().enumerate() {
-            groups.entry((x.degree - f, f, x.weight)).or_default().push(g);
+            let degree = (x.degree - f, f, x.weight);
+            if wanted.is_none_or(|w| w.contains(&degree)) {
+                groups.entry(degree).or_default().push(g);
+            }
         }
     }
     let first = |f: usize, t: usize| source[f].partition_point(|x| x.degree < t);
@@ -487,8 +532,15 @@ mod tests {
         let names = Names::new(&monos, &modi);
         let file = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/data/motivic-resolution-40.bin"));
         let out = std::env::temp_dir().join(format!("algnov-chain-map-{}", std::process::id()));
-        compare(&monos, &modi, &names, file, max, &out).unwrap();
+        compare(&monos, &modi, &names, file, max, &out, None).unwrap();
         let text = std::fs::read_to_string(&out).unwrap();
+        // Some degrees alone: the same lines.
+        let some = HashSet::from([(20, 4, 12), (15, 1, 8), (18, 4, 10), (30, 6, 16)]);
+        compare(&monos, &modi, &names, file, max, &out, Some(&some)).unwrap();
+        let part = std::fs::read_to_string(&out).unwrap();
+        let chosen = |x: &&str| some.iter().any(|(n, f, w)| x.starts_with(&format!("{n},{f},{w},")));
+        assert!(part.lines().count() > 3);
+        assert!(part.lines().skip(1).eq(text.lines().filter(chosen)));
         std::fs::remove_file(&out).unwrap();
         // h_0, h_1 and h_2 in the only degrees where they can be.
         for line in ["0,1,0,v0 [0-0],0", "1,1,1,[1-0],0", "3,1,2,[1-1],0"] {

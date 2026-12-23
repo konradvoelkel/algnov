@@ -31,7 +31,7 @@ def main():
             for page, _, y in here:
                 if 0 < page <= hide:
                     targets[n - 1, f + page, w].append((page, y))
-        proved = permanent(seen, targets, at, h, last, hide, None)
+        proved = permanent(seen, targets, at, h, last, hide, ())
         hidden = sum(page > hide for here in rows.values() for page, _, _ in here)
         good = wrong = 0
         for key, span in list(proved.items()):
