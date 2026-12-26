@@ -4,8 +4,8 @@ A program for the **algebraic Novikov spectral sequence at the prime 2, with all
 the C-motivic Adams spectral sequence of the cofibre of τ. The method is Guozhen Wang's, who also wrote the program behind the published tables.
 This program does one step of it, the lift to BP_\*BP, in another way.
 
-The table through stem 150 is in [`data/`](data/README.md); it takes about 21 minutes and 11 GB on a desktop with 8 cores. Through stem 120 it takes
-2.5 minutes and 2.6 GB.
+The table through stem 180 is in [`data/`](data/README.md); it takes about 3 hours and 46 GB on a desktop with 8 cores. Through stem 150 it takes 21 minutes
+and 11 GB, through stem 120 2.5 minutes and 2.6 GB.
 
 ## Where the ideas come from
 
@@ -67,6 +67,7 @@ The build uses the instruction set of the machine it runs on (`.cargo/config.tom
 | 80 | 30 | 10 | 4 s | 0.17 GB |
 | 120 | 40 | 14 | 2.5 min | 2.6 GB |
 | 150 | 40 | 14 | 21 min | 11 GB |
+| 180 | 40 | 15 | 3 h | 46 GB |
 
 (A desktop with 8 cores and AVX2, 14 to 16 threads.)
 
@@ -204,17 +205,17 @@ Sections 7 and 8 of [`NOTE.md`](NOTE.md) have the method.
 
 ## How it was checked
 
-With s ≤ 40, by the scripts in `scripts/`. **For the differentials in the stems 121 to 150 we know no published table to compare with; there only E₂,
+With s ≤ 40, by the scripts in `scripts/`. **For the differentials in the stems 121 to 180 we know no published table to compare with; there only E₂,
 the h₁-towers and the 1-line were checked.**
 
-- E₂ equals coker τ ⊕ ker τ on Ext over the C-motivic Steenrod algebra (computed by the independent program in the sseq fork): through stem 150 in
-  all 26874 tridegrees that this table reaches (stem + Adams filtration ≤ 230).
+- E₂ equals coker τ ⊕ ker τ on Ext over the C-motivic Steenrod algebra (computed by the independent program in the sseq fork): through stem 180 in
+  all 42195 tridegrees that this table reaches (stem + Adams filtration ≤ 266).
 - All 2436 differentials of the machine table in [IWX-data] are found, with the same lengths, d₂ to d₉. That table ends at stem 120 and weight 61; it omits
   the d₂ between h₁-towers.
 - E₃, E₄, E₅ and E_∞ against the curated tables in [IWX-data] through stem 110: at most 11 of more than 3000 tridegrees differ on
   each page, all in stems 103 to 110. Most are differentials marked as uncertain in the curated files;
   three contradict the authors' own E₂ or machine table; two, at the edge in stem 110, are d₂ that the curated files do not list.
-- The h₁-towers that survive are those of Andrews and Miller, and Ext¹ has the known orders (weight ≤ 75).
+- The h₁-towers that survive are those of Andrews and Miller, and Ext¹ has the known orders (weight ≤ 90).
 - Through stem 120 the table is the same as the one computed by the first version of the program.
 
 The program asserts at run time that d∘d = 0 modulo I^R, that all coefficients lie in BP_\*, and that d respects the powers of I.
@@ -223,7 +224,7 @@ To repeat the comparison, unpack [IWX-data], take
 [`motivic-c-large.csv.gz`](https://github.com/konradvoelkel/spheres/blob/main/data/ext/motivic-c-large.csv.gz) from the atlas, and run
 
 ```bash
-scripts/check.sh data/algnov-150.csv PATH/TO/6987227 PATH/TO/motivic-c-large.csv.gz 150 40 14
+scripts/check.sh data/algnov-180.csv PATH/TO/6987227 PATH/TO/motivic-c-large.csv.gz 180 40 15
 ```
 
 ## References
